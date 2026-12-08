@@ -16,6 +16,7 @@ from tests.factories.publish_factory import (
     FakeTransport,
     authored_from,
     authored_garden,
+    document_draft,
     fake_registry,
     make_garden_meta,
     make_notion_publish,
@@ -172,7 +173,7 @@ def test_an_item_puts_its_legend_right_before_its_own_first_top_level_table() ->
 
     (target,) = draft_targets(report, fake_registry(FakeTransport()))
 
-    assert (list(target.document.content.sections), list(target.sections[0].content.sections)) == (
+    assert (list(document_draft(target).content.sections), list(target.sections[0].content.sections)) == (
         ["page header", "block c240bbf6", "page legend", "block b8d6d5ff"],
         ["tools"],
     )
@@ -183,7 +184,7 @@ def test_a_target_built_from_some_sections_leaves_the_other_blocks_out() -> None
 
     (target,) = draft_targets(report, fake_registry(FakeTransport()))
 
-    assert target.document.content.sections == {"page header": HEADER, "planting": PLANTING}
+    assert document_draft(target).content.sections == {"page header": HEADER, "planting": PLANTING}
 
 
 def test_a_heading_is_keyed_by_its_anchor_and_other_blocks_by_their_content() -> None:
@@ -197,7 +198,7 @@ def test_a_heading_is_keyed_by_its_anchor_and_other_blocks_by_their_content() ->
 
     (target,) = draft_targets(report, fake_registry(FakeTransport()))
 
-    assert list(target.document.content.sections) == [
+    assert list(document_draft(target).content.sections) == [
         "page header",
         "daily-jobs",
         "block c0327999",
@@ -226,7 +227,7 @@ def test_a_plain_block_is_keyed_by_a_hash_of_its_mapping_as_written() -> None:
 
     (target,) = draft_targets(report, fake_registry(FakeTransport()))
 
-    assert list(target.document.content.sections) == ["page header", expected]
+    assert list(document_draft(target).content.sections) == ["page header", expected]
 
 
 def test_a_section_over_a_connector_limit_fails_naming_the_section_and_the_limit() -> None:
@@ -258,7 +259,7 @@ def test_content_at_a_connector_limit_fits() -> None:
 
     (target,) = draft_targets(_plain_garden_report(), registry)
 
-    assert target.document.content.sections == {
+    assert document_draft(target).content.sections == {
         INTRO_KEY: "Welcome to the garden.\n",
         "tools": f"## Tools\n- {LONG_ITEM}\n",
     }

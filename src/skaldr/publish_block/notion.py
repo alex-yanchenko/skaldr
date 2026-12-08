@@ -82,7 +82,8 @@ def required_page_id(reference: str) -> str:
 class NotionWhere(FrozenModel):
     parent_page: str | None = Field(
         default=None,
-        description="A Notion page URL or page id the document is created under, as a child page.",
+        description="A Notion page URL or page id the document is created under, as a child page; with "
+        "`document_item: false`, the page each split section's page is created under.",
     )
     page: str | None = Field(
         default=None,
@@ -166,12 +167,21 @@ class NotionTarget(TargetBase):
     to: NotionService = Field(description="Publish to Notion: `notion`.")
     where: NotionWhere = Field(description="The Notion page the document goes under or into.")
 
+    @model_validator(mode="after")
+    def _validate_sections_only_under_a_parent_page(self) -> "NotionTarget":
+        if not self.document_item and self.where.page is not None:
+            raise ValueError(
+                "`document_item: false` creates each split section as a page under `parent_page`; a target "
+                "that writes into `page` keeps the document on that page, so it goes with `parent_page`"
+            )
+        return self
+
     def where_fields(self) -> JsonFields:
         return self.where.fields
 
     def location_label(self) -> str:
         written_into = " (written into)" if self.where.page is not None else ""
-        return f"{self.place_label()}{written_into}"
+        return self.labelled_by_its_items(f"{self.place_label()}{written_into}")
 
     def place_key(self) -> Location:
         return ("notion", self.where.page_id)

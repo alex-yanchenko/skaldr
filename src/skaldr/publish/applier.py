@@ -351,9 +351,13 @@ class Applier:
         ]
         return state.model_copy(update={"pending_creates": remaining})
 
+    def _parent_id(self, target_plan: TargetPlan, ref: ItemRef) -> str | None:
+        if ref.section_id is None or not target_plan.target.document_item:
+            return None
+        return self._item(ItemRef(ref.target, None)).item_id
+
     def _created(self, target_plan: TargetPlan, step: CreateStep) -> PublishState:
-        parent = None if step.item.section_id is None else self._item(ItemRef(step.item.target, None))
-        parent_id = None if parent is None else parent.item_id
+        parent_id = self._parent_id(target_plan, step.item)
         transport = self.transports.for_target(target_plan.label)
         written_into = self.remote.get(step.item)
         request = NewItem(

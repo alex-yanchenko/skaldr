@@ -96,12 +96,49 @@ def _override_errors(target_label: str, target: TargetBase) -> list[str]:
     ]
 
 
-def section_choice_errors(publish: Publish, section_ids: Sequence[str]) -> list[str]:
-    known_section_ids = set(section_ids)
+def _block_without_an_item(index: int, section_id: str | None) -> str:
+    return f"blocks[{index}]" if section_id is None else f"section '{section_id}' (blocks[{index}])"
+
+
+def _in_words(names: Sequence[str]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def _sections_only_errors(
+    target_label: str, target: TargetBase, top_level_section_ids: Sequence[str | None]
+) -> list[str]:
+    if target.document_item:
+        return []
+    if not target.split:
+        return [
+            f"{target_label} has `document_item: false`, so it publishes only its split sections, and its "
+            "`split` names none"
+        ]
+    kept = [
+        (index, section_id)
+        for index, section_id in enumerate(top_level_section_ids)
+        if target.from_sections is None or section_id in target.from_sections
+    ]
+    left_over = [
+        _block_without_an_item(index, section_id)
+        for index, section_id in kept
+        if section_id not in target.split
+    ]
+    if not left_over:
+        return []
+    return [
+        f"{target_label} has `document_item: false`, so {_in_words(left_over)} would have no item to go on; "
+        "add each section to `split`, or list only the split sections in `from` to leave the rest out"
+    ]
+
+
+def section_choice_errors(publish: Publish, top_level_section_ids: Sequence[str | None]) -> list[str]:
+    known_section_ids = {section_id for section_id in top_level_section_ids if section_id is not None}
     errors: list[str] = []
     for position, target in enumerate(publish.targets, start=1):
         target_label = f"publish target {position} ({target.to})"
         errors += _from_errors(target_label, target, known_section_ids)
         errors += _split_errors(target_label, target, known_section_ids)
         errors += _override_errors(target_label, target)
+        errors += _sections_only_errors(target_label, target, top_level_section_ids)
     return errors

@@ -21,6 +21,7 @@ from tests.factories import (
     make_publish_report,
     make_report,
     make_section,
+    make_slack_target,
 )
 from tests.factories.auth_factory import site_refusal
 
@@ -524,6 +525,92 @@ def test_targets_in_different_places_are_accepted_and_each_has_its_own_label(
     ],
 )
 def test_a_target_names_real_sections_once(target: dict[str, Any], message: str) -> None:
+    _rejects({"doc_id": "plan", "targets": [target]}, message)
+
+
+SECTIONS_ONLY: dict[str, Any] = {"from": ["st1", "st2"], "split": ["st1", "st2"], "document_item": False}
+
+
+@pytest.mark.parametrize(
+    ("target", "label"),
+    [
+        pytest.param(
+            make_jira_target(
+                where={"project": "PLAN", "issue_type": "Story", "parent": "PLAN-100"}, **SECTIONS_ONLY
+            ),
+            "jira project PLAN under PLAN-100 (sections only)",
+            id="jira-under-a-parent-issue",
+        ),
+        pytest.param(
+            make_jira_target(**SECTIONS_ONLY),
+            "jira project PLAN under no parent issue (sections only)",
+            id="jira-at-the-top-of-the-project",
+        ),
+        pytest.param(
+            make_notion_target(**SECTIONS_ONLY), f"notion page {NOTION_PAGE_ID} (sections only)", id="notion"
+        ),
+    ],
+)
+def test_a_target_without_a_document_item_publishes_its_split_sections_under_its_own_place(
+    target: dict[str, Any], label: str
+) -> None:
+    sections_only = _parse({"doc_id": "plan", "targets": [target]})
+    with_a_document = _parse({"doc_id": "plan", "targets": [{**target, "document_item": True}]})
+
+    assert sections_only is not None
+    assert with_a_document is not None
+    (published,) = sections_only.targets
+    (documented,) = with_a_document.targets
+    assert (published.document_item, published.location_label(), published.place_key()) == (
+        False,
+        label,
+        documented.place_key(),
+    )
+    assert published.model_dump(mode="json")["document_item"] is False
+    assert "document_item" not in documented.model_dump(mode="json")
+
+
+@pytest.mark.parametrize(
+    ("target", "message"),
+    [
+        pytest.param(
+            make_jira_target(document_item=False),
+            "Value error, publish target 1 (jira) has `document_item: false`, so it publishes only its "
+            "split sections, and its `split` names none",
+            id="no-split",
+        ),
+        pytest.param(
+            make_jira_target(split=["st1"], document_item=False),
+            "Value error, publish target 1 (jira) has `document_item: false`, so blocks[0] and section "
+            "'st2' (blocks[2]) would have no item to go on; add each section to `split`, or list only the "
+            "split sections in `from` to leave the rest out",
+            id="a-block-and-a-section-left-over",
+        ),
+        pytest.param(
+            make_notion_target(**{"from": ["st1", "st2"], "split": ["st2"], "document_item": False}),
+            "Value error, publish target 1 (notion) has `document_item: false`, so section 'st1' "
+            "(blocks[1]) would have no item to go on; add each section to `split`, or list only the split "
+            "sections in `from` to leave the rest out",
+            id="a-section-from-keeps",
+        ),
+        pytest.param(
+            make_notion_target(where={"page": NOTION_PAGE_ID}, **SECTIONS_ONLY),
+            "publish.targets.0.notion: Value error, `document_item: false` creates each split section as a "
+            "page under `parent_page`; a target that writes into `page` keeps the document on that page, so "
+            "it goes with `parent_page`",
+            id="notion-page-written-into",
+        ),
+        pytest.param(
+            make_slack_target(**SECTIONS_ONLY),
+            "publish.targets.0.slack: Value error, a slack target always has a canvas for the document, "
+            "since a canvas has no parent to hold the sections' canvases; leave out `document_item`",
+            id="slack",
+        ),
+    ],
+)
+def test_a_target_without_a_document_item_leaves_nothing_without_an_item(
+    target: dict[str, Any], message: str
+) -> None:
     _rejects({"doc_id": "plan", "targets": [target]}, message)
 
 

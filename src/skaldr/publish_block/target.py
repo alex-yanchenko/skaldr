@@ -8,6 +8,7 @@ from skaldr.services import SERVICES, Service
 
 JsonFields = dict[str, JsonValue]
 Location = tuple[str, ...]
+SECTIONS_ONLY = "(sections only)"
 
 
 class TargetOverride(FrozenModel):
@@ -36,6 +37,14 @@ class TargetBase(FrozenModel):
     overrides: dict[str, TargetOverride] = Field(
         default_factory=dict[str, TargetOverride],
         description="Per-item field values keyed by a split section id, applied over `where.fields`.",
+    )
+    document_item: bool = Field(
+        default=True,
+        exclude_if=lambda kept: kept,
+        description="Whether the document gets an item of its own that holds the split sections' items. "
+        "`false` publishes only the split sections, each as an item directly under the target's parent "
+        "(a Jira `parent` issue, a Notion `parent_page`), so every top-level block the target keeps has to "
+        "be a split section. Changing it after a publish is a move.",
     )
 
     @classmethod
@@ -67,4 +76,7 @@ class TargetBase(FrozenModel):
         return False
 
     def location_label(self) -> str:
-        return self.place_label()
+        return self.labelled_by_its_items(self.place_label())
+
+    def labelled_by_its_items(self, label: str) -> str:
+        return label if self.document_item else f"{label} {SECTIONS_ONLY}"

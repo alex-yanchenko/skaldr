@@ -32,7 +32,8 @@ class JiraWhere(FrozenModel):
     parent: str | None = Field(
         default=None,
         pattern=rf"^{JIRA_ISSUE_KEY_PATTERN}$",
-        description="An existing issue key the document's issue is created under, e.g. PLAN-100.",
+        description="An existing issue key the document's issue is created under, e.g. PLAN-100; with "
+        "`document_item: false`, the issue each split section's issue is created under.",
     )
     site: str | None = Field(
         default=None,
