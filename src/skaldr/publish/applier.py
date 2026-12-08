@@ -352,7 +352,7 @@ class Applier:
         return state.model_copy(update={"pending_creates": remaining})
 
     def _parent_id(self, target_plan: TargetPlan, ref: ItemRef) -> str | None:
-        if ref.section_id is None or not target_plan.target.document_item:
+        if ref.section_id is None or not target_plan.target.has_document_item:
             return None
         return self._item(ItemRef(ref.target, None)).item_id
 

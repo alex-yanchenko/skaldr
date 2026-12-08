@@ -5,7 +5,7 @@ from urllib.parse import SplitResult, parse_qs, urlsplit
 from pydantic import Field, model_validator
 
 from skaldr.frozen_model import FrozenModel
-from skaldr.publish_block.target import JsonFields, Location, TargetBase
+from skaldr.publish_block.target import JsonFields, Location, TargetWithAParent
 from skaldr.services import NotionService
 
 NO_TEMPLATE = "none"
@@ -163,7 +163,7 @@ class NotionWhere(FrozenModel):
         return required_page_id(self._page_reference)
 
 
-class NotionTarget(TargetBase):
+class NotionTarget(TargetWithAParent):
     to: NotionService = Field(description="Publish to Notion: `notion`.")
     where: NotionWhere = Field(description="The Notion page the document goes under or into.")
 

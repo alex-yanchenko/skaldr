@@ -5,7 +5,7 @@ from pydantic import Field, StringConstraints, field_validator, model_validator
 from skaldr.auth.site import normalise_site
 from skaldr.errors import AuthError
 from skaldr.frozen_model import FrozenModel
-from skaldr.publish_block.target import JsonFields, Location, TargetBase
+from skaldr.publish_block.target import JsonFields, Location, TargetWithAParent, in_words
 from skaldr.services import JiraService
 
 JIRA_PROJECT_KEY_PATTERN = r"[A-Z][A-Z0-9_]+"
@@ -65,22 +65,18 @@ class JiraWhere(FrozenModel):
             raise ValueError(str(exc)) from exc
 
 
-def _in_words(names: tuple[str, ...]) -> str:
-    return f"{', '.join(names[:-1])} and {names[-1]}"
-
-
 def _refusal_for_owned_fields(fields: JsonFields, place: str) -> str | None:
     taken = sorted(fields.keys() & SKALDR_OWNED_FIELDS)
     if not taken:
         return None
     named = ", ".join(f"`{name}`" for name in taken)
     return (
-        f"a jira target cannot set {named} in `{place}`; skaldr sets {_in_words(FIELDS_SKALDR_SETS_ITSELF)} "
+        f"a jira target cannot set {named} in `{place}`; skaldr sets {in_words(FIELDS_SKALDR_SETS_ITSELF)} "
         f"itself, and Jira changes {STATUS_FIELD} only through a transition"
     )
 
 
-class JiraTarget(TargetBase):
+class JiraTarget(TargetWithAParent):
     to: JiraService = Field(description="Publish to Jira: `jira`.")
     where: JiraWhere = Field(description="The Jira project, issue type and optional parent issue.")
 

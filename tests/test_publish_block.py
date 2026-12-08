@@ -528,7 +528,7 @@ def test_a_target_names_real_sections_once(target: dict[str, Any], message: str)
     _rejects({"doc_id": "plan", "targets": [target]}, message)
 
 
-SECTIONS_ONLY: dict[str, Any] = {"from": ["st1", "st2"], "split": ["st1", "st2"], "document_item": False}
+SECTIONS_ONLY_KEYS: dict[str, Any] = {"from": ["st1", "st2"], "split": ["st1", "st2"], "document_item": False}
 
 
 @pytest.mark.parametrize(
@@ -536,18 +536,20 @@ SECTIONS_ONLY: dict[str, Any] = {"from": ["st1", "st2"], "split": ["st1", "st2"]
     [
         pytest.param(
             make_jira_target(
-                where={"project": "PLAN", "issue_type": "Story", "parent": "PLAN-100"}, **SECTIONS_ONLY
+                where={"project": "PLAN", "issue_type": "Story", "parent": "PLAN-100"}, **SECTIONS_ONLY_KEYS
             ),
             "jira project PLAN under PLAN-100 (sections only)",
             id="jira-under-a-parent-issue",
         ),
         pytest.param(
-            make_jira_target(**SECTIONS_ONLY),
+            make_jira_target(**SECTIONS_ONLY_KEYS),
             "jira project PLAN under no parent issue (sections only)",
             id="jira-at-the-top-of-the-project",
         ),
         pytest.param(
-            make_notion_target(**SECTIONS_ONLY), f"notion page {NOTION_PAGE_ID} (sections only)", id="notion"
+            make_notion_target(**SECTIONS_ONLY_KEYS),
+            f"notion page {NOTION_PAGE_ID} (sections only)",
+            id="notion",
         ),
     ],
 )
@@ -561,7 +563,7 @@ def test_a_target_without_a_document_item_publishes_its_split_sections_under_its
     assert with_a_document is not None
     (published,) = sections_only.targets
     (documented,) = with_a_document.targets
-    assert (published.document_item, published.location_label(), published.place_key()) == (
+    assert (published.has_document_item, published.location_label(), published.place_key()) == (
         False,
         label,
         documented.place_key(),
@@ -594,16 +596,15 @@ def test_a_target_without_a_document_item_publishes_its_split_sections_under_its
             id="a-section-from-keeps",
         ),
         pytest.param(
-            make_notion_target(where={"page": NOTION_PAGE_ID}, **SECTIONS_ONLY),
+            make_notion_target(where={"page": NOTION_PAGE_ID}, **SECTIONS_ONLY_KEYS),
             "publish.targets.0.notion: Value error, `document_item: false` creates each split section as a "
             "page under `parent_page`; a target that writes into `page` keeps the document on that page, so "
             "it goes with `parent_page`",
             id="notion-page-written-into",
         ),
         pytest.param(
-            make_slack_target(**SECTIONS_ONLY),
-            "publish.targets.0.slack: Value error, a slack target always has a canvas for the document, "
-            "since a canvas has no parent to hold the sections' canvases; leave out `document_item`",
+            make_slack_target(**SECTIONS_ONLY_KEYS),
+            "publish.targets.0.slack.document_item: Extra inputs are not permitted",
             id="slack",
         ),
     ],
@@ -612,6 +613,19 @@ def test_a_target_without_a_document_item_leaves_nothing_without_an_item(
     target: dict[str, Any], message: str
 ) -> None:
     _rejects({"doc_id": "plan", "targets": [target]}, message)
+
+
+def test_every_block_left_without_an_item_is_named_in_one_list() -> None:
+    publish = {"doc_id": "plan", "targets": [make_jira_target(split=["st1"], document_item=False)]}
+
+    with pytest.raises(ReportError) as raised:
+        parse_report(make_publish_report(publish, section_ids=("st1", "st2", "st3")))
+
+    assert str(raised.value) == (
+        "invalid content data: Value error, publish target 1 (jira) has `document_item: false`, so "
+        "blocks[0], section 'st2' (blocks[2]) and section 'st3' (blocks[3]) would have no item to go on; "
+        "add each section to `split`, or list only the split sections in `from` to leave the rest out"
+    )
 
 
 def test_every_publish_mistake_is_reported_once_and_together() -> None:

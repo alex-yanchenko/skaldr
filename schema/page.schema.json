@@ -5154,12 +5154,6 @@
           "title": "Overrides",
           "type": "object"
         },
-        "document_item": {
-          "default": true,
-          "description": "Whether the document gets an item of its own that holds the split sections' items. `false` publishes only the split sections, each as an item directly under the target's parent (a Jira `parent` issue, a Notion `parent_page`), so every top-level block the target keeps has to be a split section. Changing it after a publish is a move.",
-          "title": "Document Item",
-          "type": "boolean"
-        },
         "to": {
           "const": "slack",
           "description": "Publish to Slack canvases: `slack`.",

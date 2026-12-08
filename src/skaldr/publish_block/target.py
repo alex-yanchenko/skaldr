@@ -1,4 +1,5 @@
 from abc import abstractmethod
+from collections.abc import Sequence
 from typing import get_args
 
 from pydantic import ConfigDict, Field, JsonValue
@@ -38,14 +39,10 @@ class TargetBase(FrozenModel):
         default_factory=dict[str, TargetOverride],
         description="Per-item field values keyed by a split section id, applied over `where.fields`.",
     )
-    document_item: bool = Field(
-        default=True,
-        exclude_if=lambda kept: kept,
-        description="Whether the document gets an item of its own that holds the split sections' items. "
-        "`false` publishes only the split sections, each as an item directly under the target's parent "
-        "(a Jira `parent` issue, a Notion `parent_page`), so every top-level block the target keeps has to "
-        "be a split section. Changing it after a publish is a move.",
-    )
+
+    @property
+    def has_document_item(self) -> bool:
+        return True
 
     @classmethod
     def service(cls) -> Service:
@@ -79,4 +76,23 @@ class TargetBase(FrozenModel):
         return self.labelled_by_its_items(self.place_label())
 
     def labelled_by_its_items(self, label: str) -> str:
-        return label if self.document_item else f"{label} {SECTIONS_ONLY}"
+        return label if self.has_document_item else f"{label} {SECTIONS_ONLY}"
+
+
+class TargetWithAParent(TargetBase):
+    document_item: bool = Field(
+        default=True,
+        exclude_if=lambda document_item: document_item,
+        description="Whether the document gets an item of its own that holds the split sections' items. "
+        "`false` publishes only the split sections, each as an item directly under the target's parent "
+        "(a Jira `parent` issue, a Notion `parent_page`), so every top-level block the target keeps has to "
+        "be a split section. Changing it after a publish is a move.",
+    )
+
+    @property
+    def has_document_item(self) -> bool:
+        return self.document_item
+
+
+def in_words(names: Sequence[str]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"

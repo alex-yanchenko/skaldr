@@ -227,7 +227,7 @@ def _refuse_what_cannot_fit(
 
 def _document_draft(context: _TargetContext, chosen: Sequence[BlockRegion]) -> ItemDraft | None:
     target = context.target
-    if not target.document_item:
+    if not target.has_document_item:
         return None
     on_the_document = [region for region in chosen if region.section_id not in target.split]
     return _item_draft(

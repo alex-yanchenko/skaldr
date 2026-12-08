@@ -105,15 +105,6 @@ class SlackTarget(TargetBase):
                 )
         return self
 
-    @model_validator(mode="after")
-    def _validate_a_canvas_for_the_document(self) -> Self:
-        if not self.document_item:
-            raise ValueError(
-                "a slack target always has a canvas for the document, since a canvas has no parent to hold "
-                "the sections' canvases; leave out `document_item`"
-            )
-        return self
-
     def where_fields(self) -> JsonFields:
         return {}
 

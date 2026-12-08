@@ -14,12 +14,15 @@ from skaldr.publish.links import paired_items
 from skaldr.publish.notion.connector import NotionConnector
 from skaldr.publish.plan import ItemRef, describe_plan
 from skaldr.publish.state import load_state, state_path_for
+from skaldr.publish.transport import ShownLink
 from skaldr.publish_block import JiraTarget, NotionTarget
+from skaldr.services import Service
 from tests.factories.auth_factory import make_jira_credentials, make_notion_credentials, seed_notion
 from tests.factories.jira_factory import DONE, TO_DO, FakeJira
 from tests.factories.notion_factory import InMemoryNotion, numbered_id
 from tests.factories.publish_factory import (
     DOC_ID,
+    FAKE_ITEM_ADDRESS,
     REFUSED_WRITE,
     TARGET_LABEL,
     FakeTransport,
@@ -239,14 +242,12 @@ def test_each_section_page_is_created_directly_under_the_parent_page(tmp_path: P
     )
 
 
-def _stories(sections: list[str]) -> dict[str, Any]:
+def _stories(sections: list[str], parent: str | None = "DEMO-100") -> dict[str, Any]:
+    where = {"project": "DEMO", "issue_type": "Story", **({} if parent is None else {"parent": parent})}
     return {
         "doc_id": DOC_ID,
         "targets": [
-            make_jira_target(
-                where={"project": "DEMO", "issue_type": "Story", "parent": "DEMO-100"},
-                **{"from": sections, "split": sections, "document_item": False},
-            )
+            make_jira_target(where=where, **{"from": sections, "split": sections, "document_item": False})
         ],
     }
 
@@ -281,13 +282,16 @@ def test_three_sections_land_as_sibling_stories_under_the_parent_then_follow_a_r
     tmp_path: Path,
 ) -> None:
     jira = FakeJira()
-    three = [*GARDEN_SECTIONS, "watering"]
-    path = write_garden_report(tmp_path, publish=_stories(three), blocks=[*make_garden_blocks(), WATERING])
+    with_watering = [*GARDEN_SECTIONS, "watering"]
+    path = write_garden_report(
+        tmp_path, publish=_stories(with_watering), blocks=[*make_garden_blocks(), WATERING]
+    )
 
     first = apply_publish(prepare_publish(path, _jira_registry(jira)))
     created = {key: _placed(jira, key) for key in jira.issues}
-    renamed_blocks = [*make_garden_blocks(tools_title="Garden tools")]
-    write_garden_report(tmp_path, publish=_stories(GARDEN_SECTIONS), blocks=renamed_blocks)
+    write_garden_report(
+        tmp_path, publish=_stories(GARDEN_SECTIONS), blocks=make_garden_blocks(tools_title="Garden tools")
+    )
     second = apply_publish(prepare_publish(path, _jira_registry(jira)))
 
     assert (first, created) == (
@@ -318,3 +322,64 @@ def test_three_sections_land_as_sibling_stories_under_the_parent_then_follow_a_r
             "DEMO-3": _story("Watering", DONE),
         },
     )
+
+
+def test_a_target_naming_no_parent_creates_each_section_issue_at_the_top_of_the_project(
+    tmp_path: Path,
+) -> None:
+    jira = FakeJira()
+    path = write_garden_report(tmp_path, publish=_stories(GARDEN_SECTIONS, parent=None))
+
+    apply_publish(prepare_publish(path, _jira_registry(jira)))
+
+    placed = {key: (issue.fields["summary"], "parent" in issue.fields) for key, issue in jira.issues.items()}
+    assert placed == {"DEMO-1": ("Tools", False), "DEMO-2": ("Planting", False)}
+
+
+def test_each_section_becomes_a_row_of_the_database_the_parent_page_names(tmp_path: Path) -> None:
+    seed_notion(make_notion_credentials())
+    notion = InMemoryNotion()
+    notion.add_database(NOTION_PAGE_ID)
+    registry = ConnectorRegistry([NotionConnector(http=notion.mock(), sleep=lambda _: None)])
+    publish = _sections_only(
+        where={"parent_page": NOTION_PAGE_URL, "fields": {"Area": "Shed"}},
+        overrides={"tools": {"fields": {"Area": "Tool wall"}}},
+    )
+    path = write_garden_report(tmp_path, publish=publish)
+
+    apply_publish(prepare_publish(path, registry))
+
+    assert {page.title: page.properties["Area"] for page in notion.pages.values()} == {
+        "Tools": ("rich_text", "Tool wall"),
+        "Planting": ("rich_text", "Shed"),
+    }
+
+
+def _linked(item_id: str, service: Service, title: str) -> ShownLink:
+    return ShownLink(service=service, item_id=item_id, url=f"{FAKE_ITEM_ADDRESS}{item_id}", title=title)
+
+
+def test_a_section_issue_and_the_same_sections_page_link_to_each_other_and_nothing_else(
+    tmp_path: Path,
+) -> None:
+    publish = {
+        "doc_id": DOC_ID,
+        "targets": [
+            make_notion_target(split=["tools"]),
+            make_jira_target(
+                where={"project": "DEMO", "issue_type": "Story", "parent": "DEMO-100"},
+                **{"from": GARDEN_SECTIONS, "split": GARDEN_SECTIONS, "document_item": False},
+            ),
+        ],
+    }
+    path = write_garden_report(tmp_path, publish=publish)
+    transport = FakeTransport()
+
+    publish_to_fakes(path, transport)
+
+    assert {item_id: item.links for item_id, item in transport.items.items()} == {
+        "page-1": (),
+        "page-2": (_linked("page-3", "jira", "Tools"),),
+        "page-3": (_linked("page-2", "notion", "Tools"),),
+        "page-4": (),
+    }

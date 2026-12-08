@@ -9,7 +9,7 @@ from skaldr.patterns import SLUG_PATTERN
 from skaldr.publish_block.jira import JiraTarget
 from skaldr.publish_block.notion import NotionTarget
 from skaldr.publish_block.slack import SlackTarget
-from skaldr.publish_block.target import Location, TargetBase
+from skaldr.publish_block.target import Location, TargetBase, in_words
 
 NOT_A_SECTION = "which is not the id of a top-level section (a section is named by its `id:`)"
 
@@ -100,14 +100,10 @@ def _block_without_an_item(index: int, section_id: str | None) -> str:
     return f"blocks[{index}]" if section_id is None else f"section '{section_id}' (blocks[{index}])"
 
 
-def _in_words(names: Sequence[str]) -> str:
-    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
-
-
 def _sections_only_errors(
     target_label: str, target: TargetBase, top_level_section_ids: Sequence[str | None]
 ) -> list[str]:
-    if target.document_item:
+    if target.has_document_item:
         return []
     if not target.split:
         return [
@@ -127,7 +123,7 @@ def _sections_only_errors(
     if not left_over:
         return []
     return [
-        f"{target_label} has `document_item: false`, so {_in_words(left_over)} would have no item to go on; "
+        f"{target_label} has `document_item: false`, so {in_words(left_over)} would have no item to go on; "
         "add each section to `split`, or list only the split sections in `from` to leave the rest out"
     ]
 

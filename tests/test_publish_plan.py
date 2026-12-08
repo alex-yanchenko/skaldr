@@ -262,6 +262,7 @@ def test_a_whole_content_connector_plans_one_content_write_per_item() -> None:
     state = _state_of(_drafts())
     (target,) = _drafts(publish=make_notion_publish(), blocks=make_garden_blocks()[1:])
     plan = plan_publish((target,), state, fake_registry(FakeTransport(), writes="content"))
+    document = document_draft(target)
 
     assert (plan.targets[0].steps, describe_plan(plan)) == (
         (
@@ -269,8 +270,8 @@ def test_a_whole_content_connector_plans_one_content_write_per_item() -> None:
                 DOCUMENT,
                 ("page legend", "tools"),
                 (INTRO_KEY,),
-                document_draft(target).content,
-                document_draft(target).paths,
+                document.content,
+                document.paths,
             ),
             ArchiveStep(TOOLS, "page-2"),
         ),
