@@ -110,12 +110,12 @@ class ItemDraft:
 class TargetDraft:
     label: str
     target: TargetBase
-    document: ItemDraft
+    document: ItemDraft | None
     sections: tuple[ItemDraft, ...]
 
     @property
     def items(self) -> tuple[ItemDraft, ...]:
-        return (self.document, *self.sections)
+        return self.sections if self.document is None else (self.document, *self.sections)
 
 
 def published_targets(report: models.Report) -> Publish:
@@ -225,6 +225,27 @@ def _refuse_what_cannot_fit(
                 raise PublishError(f"{label}, {item_label(draft.section_id)}: {refusal}")
 
 
+def _document_draft(context: _TargetContext, chosen: Sequence[BlockRegion]) -> ItemDraft | None:
+    target = context.target
+    if not target.has_document_item:
+        return None
+    on_the_document = [region for region in chosen if region.section_id not in target.split]
+    return _item_draft(
+        context,
+        assemble_item_page(
+            context.report.meta.title,
+            on_the_document,
+            context.lowering,
+            opens_the_document=True,
+            writes_look_as_words=context.connector.writes_look_as_words,
+        ),
+        context.report.meta.title,
+        None,
+        "meta.title",
+        NO_SECTION_DEFAULTS,
+    )
+
+
 def _target_draft(context: _TargetContext, regions: Sequence[BlockRegion]) -> TargetDraft:
     target = context.target
     chosen = [
@@ -232,22 +253,8 @@ def _target_draft(context: _TargetContext, regions: Sequence[BlockRegion]) -> Ta
         for region in regions
         if target.from_sections is None or region.section_id in target.from_sections
     ]
-    on_the_document = [region for region in chosen if region.section_id not in target.split]
+    document = _document_draft(context, chosen)
     writes_look_as_words = context.connector.writes_look_as_words
-    document = _item_draft(
-        context,
-        assemble_item_page(
-            context.report.meta.title,
-            on_the_document,
-            context.lowering,
-            opens_the_document=True,
-            writes_look_as_words=writes_look_as_words,
-        ),
-        context.report.meta.title,
-        None,
-        "meta.title",
-        NO_SECTION_DEFAULTS,
-    )
     children = tuple(
         _item_draft(
             context,

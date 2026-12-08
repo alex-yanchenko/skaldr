@@ -101,8 +101,8 @@ class Report(FrozenModel):
     def _validate_publish_sections(self) -> "Report":
         if self.publish is None:
             return self
-        section_ids = [block.id for block in self.blocks if isinstance(block, Section) and block.id]
-        errors = section_choice_errors(self.publish, section_ids)
+        top_level_section_ids = [block.id if isinstance(block, Section) else None for block in self.blocks]
+        errors = section_choice_errors(self.publish, top_level_section_ids)
         if errors:
             raise ValueError("; ".join(errors))
         return self

@@ -1,4 +1,5 @@
 from abc import abstractmethod
+from collections.abc import Sequence
 from typing import get_args
 
 from pydantic import ConfigDict, Field, JsonValue
@@ -8,6 +9,7 @@ from skaldr.services import SERVICES, Service
 
 JsonFields = dict[str, JsonValue]
 Location = tuple[str, ...]
+SECTIONS_ONLY = "(sections only)"
 
 
 class TargetOverride(FrozenModel):
@@ -38,6 +40,10 @@ class TargetBase(FrozenModel):
         description="Per-item field values keyed by a split section id, applied over `where.fields`.",
     )
 
+    @property
+    def has_document_item(self) -> bool:
+        return True
+
     @classmethod
     def service(cls) -> Service:
         to_field = cls.model_fields.get("to")
@@ -67,4 +73,26 @@ class TargetBase(FrozenModel):
         return False
 
     def location_label(self) -> str:
-        return self.place_label()
+        return self.labelled_by_its_items(self.place_label())
+
+    def labelled_by_its_items(self, label: str) -> str:
+        return label if self.has_document_item else f"{label} {SECTIONS_ONLY}"
+
+
+class TargetWithAParent(TargetBase):
+    document_item: bool = Field(
+        default=True,
+        exclude_if=lambda document_item: document_item,
+        description="Whether the document gets an item of its own that holds the split sections' items. "
+        "`false` publishes only the split sections, each as an item directly under the target's parent "
+        "(a Jira `parent` issue, a Notion `parent_page`), so every top-level block the target keeps has to "
+        "be a split section. Changing it after a publish is a move.",
+    )
+
+    @property
+    def has_document_item(self) -> bool:
+        return self.document_item
+
+
+def in_words(names: Sequence[str]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"

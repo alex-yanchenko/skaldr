@@ -21,6 +21,7 @@ from tests.factories.publish_factory import (
     DOC_ID,
     TARGET_LABEL,
     authored_garden,
+    document_draft,
     make_garden_blocks,
     make_garden_meta,
     make_notion_publish,
@@ -406,7 +407,7 @@ def test_the_document_row_gets_no_properties_from_a_section_written_into_it() ->
 
     (target,) = draft_targets(report, _registry(notion))
 
-    assert (target.document.content.fields, target.sections[0].content.fields) == ({}, {})
+    assert (document_draft(target).content.fields, target.sections[0].content.fields) == ({}, {})
 
 
 def _refusal_of(notion: InMemoryNotion, fields: JsonObject, *, people: JsonObject | None = None) -> str:

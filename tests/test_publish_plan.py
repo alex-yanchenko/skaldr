@@ -28,6 +28,7 @@ from tests.factories.publish_factory import (
     TARGET_LABEL,
     FakeTransport,
     authored_garden,
+    document_draft,
     fake_registry,
     make_garden_blocks,
     make_notion_publish,
@@ -55,7 +56,7 @@ def _state_of(drafts: tuple[TargetDraft, ...]) -> PublishState:
             target.label: PublishedTarget(
                 service="notion",
                 target=target.target.model_dump(mode="json"),
-                document=_published(target.document, "page-1"),
+                document=_published(document_draft(target), "page-1"),
                 sections={
                     item.section_id or "": _published(item, f"page-{n}")
                     for n, item in enumerate(target.sections, 2)
@@ -80,7 +81,7 @@ def test_a_first_publish_creates_the_document_and_then_each_split_section() -> N
             TargetPlan(
                 TARGET_LABEL,
                 target.target,
-                (CreateStep(DOCUMENT, target.document), CreateStep(TOOLS, target.sections[0])),
+                (CreateStep(DOCUMENT, document_draft(target)), CreateStep(TOOLS, target.sections[0])),
             ),
         )
     )
@@ -136,7 +137,7 @@ def test_reordered_labels_plan_nothing_and_a_new_label_writes_the_fields() -> No
     assert (_plan(reordered, state).targets[0].steps, _plan((relabelled,), state).targets[0].steps) == (
         (),
         (
-            WriteFieldsStep(DOCUMENT, (FIELDS,), relabelled.document.content),
+            WriteFieldsStep(DOCUMENT, (FIELDS,), document_draft(relabelled).content),
             WriteFieldsStep(TOOLS, (FIELDS,), relabelled.sections[0].content),
         ),
     )
@@ -154,7 +155,7 @@ def test_a_split_section_removed_from_the_document_archives_its_item() -> None:
 def test_each_item_writes_then_removes_its_sections_and_archives_come_last() -> None:
     state = _state_of(_drafts())
     (target,) = _drafts(publish=make_notion_publish(), blocks=make_garden_blocks()[1:])
-    sections = target.document.content.sections
+    sections = document_draft(target).content.sections
 
     assert _plan((target,), state).targets[0].steps == (
         WriteSectionStep(DOCUMENT, "page legend", sections["page legend"], "page header", "badges"),
@@ -225,7 +226,7 @@ def test_a_document_written_into_an_existing_page_creates_into_that_page() -> No
     (target,) = drafts
 
     assert _plan(drafts, PublishState(doc_id=DOC_ID)).targets[0].steps == (
-        CreateStep(ItemRef(INTO_LABEL, None), target.document, NOTION_PAGE_ID),
+        CreateStep(ItemRef(INTO_LABEL, None), document_draft(target), NOTION_PAGE_ID),
     )
 
 
@@ -261,6 +262,7 @@ def test_a_whole_content_connector_plans_one_content_write_per_item() -> None:
     state = _state_of(_drafts())
     (target,) = _drafts(publish=make_notion_publish(), blocks=make_garden_blocks()[1:])
     plan = plan_publish((target,), state, fake_registry(FakeTransport(), writes="content"))
+    document = document_draft(target)
 
     assert (plan.targets[0].steps, describe_plan(plan)) == (
         (
@@ -268,8 +270,8 @@ def test_a_whole_content_connector_plans_one_content_write_per_item() -> None:
                 DOCUMENT,
                 ("page legend", "tools"),
                 (INTRO_KEY,),
-                target.document.content,
-                target.document.paths,
+                document.content,
+                document.paths,
             ),
             ArchiveStep(TOOLS, "page-2"),
         ),

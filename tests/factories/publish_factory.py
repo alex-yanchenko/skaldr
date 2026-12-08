@@ -13,7 +13,7 @@ from skaldr.models import Report, Section
 from skaldr.publish import ConnectorRegistry, ContentLimit
 from skaldr.publish.connector import NO_SECTION_DEFAULTS, SectionDefaults, WriteGranularity
 from skaldr.publish.content import COVER, FIELDS, ICON, ItemContent, Part, section_part
-from skaldr.publish.drafts import Authored, draft_targets, load_authored
+from skaldr.publish.drafts import Authored, ItemDraft, TargetDraft, draft_targets, load_authored
 from skaldr.publish.engine import ApplyOutcome, apply_publish, prepare_publish
 from skaldr.publish.ownership import (
     Ownership,
@@ -641,6 +641,12 @@ def publish_to_fakes(
 ) -> ApplyOutcome:
     registry = fake_registry(transport, target_types=target_types, writes=writes)
     return apply_publish(prepare_publish(path, registry), overwrite=overwrite)
+
+
+def document_draft(target: TargetDraft) -> ItemDraft:
+    if target.document is None:
+        raise AssertionError(f"{target.label} drafts no document item")
+    return target.document
 
 
 def drafted_content(path: Path, section_id: str | None = None) -> ItemContent:

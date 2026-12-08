@@ -17,6 +17,7 @@ from tests.factories.jira_factory import FakeJira
 from tests.factories.publish_factory import (
     DOC_ID,
     authored_garden,
+    document_draft,
     make_garden_blocks,
     make_garden_meta,
     write_garden_report,
@@ -219,7 +220,7 @@ def test_the_document_issue_gets_no_fields_from_a_section_written_into_it() -> N
 
     (target,) = draft_targets(report, ConnectorRegistry([JiraConnector()]))
 
-    assert (target.document.content.fields, target.sections[0].content.fields) == ({}, {})
+    assert (document_draft(target).content.fields, target.sections[0].content.fields) == ({}, {})
 
 
 @pytest.mark.parametrize(
