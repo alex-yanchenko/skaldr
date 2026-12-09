@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.4.0](https://github.com/alex-yanchenko/skaldr/compare/v4.3.1...v4.4.0) (2026-12-08)
+
+
+### Features
+
+* **publish:** publish split sections as sibling items under an existing parent with document_item: false ([#267](https://github.com/alex-yanchenko/skaldr/issues/267)) ([c30ca2d](https://github.com/alex-yanchenko/skaldr/commit/c30ca2d61d6a12d79c189e090a77661777600e1c))
+
 ## [4.3.1](https://github.com/alex-yanchenko/skaldr/compare/v4.3.0...v4.3.1) (2026-11-12)
 
 
