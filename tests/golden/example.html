@@ -683,7 +683,7 @@ body{background-image:var(--page-wash); background-repeat:no-repeat}
 		& td.c.linked{position:relative}
 		& td.c a{color:inherit}
 		& td.c a:not(.cell-link){position:relative; z-index:1}
-		& td.c a.cell-link{text-decoration:none}
+		& td.c a.cell-link .chip{text-decoration:underline; text-underline-offset:2px}
 		& td.c a.cell-link::after{content:""; position:absolute; inset:0; border-radius:8px}
 		& td.c a.cell-link:hover::after{background:color-mix(in srgb, var(--cf, var(--ink)) 10%, transparent)}
 		& td.c a.cell-link:focus-visible{outline:none}

@@ -46,11 +46,9 @@ def test_an_anchored_row_is_a_tr_a_link_can_jump_to() -> None:
 
     html = render_html(parse_report(make_report(blocks=[prose, table])))
 
-    assert [
-        '<a href="#proof-1">the proof</a>' in html,
-        '<tr id="proof-1" class="row">' in html,
-        '<tr class="row">' in html,
-    ] == [True, True, True]
+    assert '<a href="#proof-1">the proof</a>' in html
+    assert '<tr id="proof-1" class="row">' in html
+    assert '<tr class="row">' in html
 
 
 def test_a_link_to_an_anchor_no_row_or_heading_has_still_fails_the_render() -> None:
@@ -61,13 +59,19 @@ def test_a_link_to_an_anchor_no_row_or_heading_has_still_fails_the_render() -> N
         render_html(parse_report(make_report(blocks=[prose, table])))
 
 
-def test_the_row_a_reader_jumps_to_is_highlighted_and_clears_the_sticky_header() -> None:
+@pytest.mark.parametrize(
+    "rule",
+    [
+        pytest.param("& tbody tr.row:target > td{background-color:var(--accent-bg)}", id="highlight-target"),
+        pytest.param("& tbody tr.row{scroll-margin-top:var(--hdr-h)}", id="clear-the-sticky-header"),
+    ],
+)
+def test_the_stylesheet_highlights_the_targeted_row_and_offsets_it_below_the_sticky_header(
+    rule: str,
+) -> None:
     html = render_html(parse_report(make_report(blocks=[{"type": "text", "body": "x"}])))
 
-    assert [
-        "& tbody tr.row:target > td{background-color:var(--accent-bg)}" in html,
-        "& tbody tr.row{scroll-margin-top:var(--hdr-h)}" in html,
-    ] == [True, True]
+    assert rule in html
 
 
 def test_row_tone_renders_on_the_tr() -> None:

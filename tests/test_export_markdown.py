@@ -464,6 +464,29 @@ def test_a_row_anchor_is_a_slug_target_though_no_heading_carries_it() -> None:
     assert github_heading_slugs(nodes) == {"proof-1": "proof-1"}
 
 
+def test_row_anchors_equal_to_a_heading_slug_in_any_case_move_to_ids_no_heading_or_row_uses() -> None:
+    nodes = [
+        Heading(2, (Plain("Evidence"),), anchor="evidence-heading"),
+        Heading(2, (Plain("Evidence"),), anchor="second-heading"),
+        TableNode(
+            (TableCell((Plain("A"),)),),
+            (
+                TableRow((TableCell((Plain("x"),)),), anchor="Evidence"),
+                TableRow((TableCell((Plain("y"),)),), anchor="evidence-2"),
+                TableRow((TableCell((Plain("z"),)),), anchor="evidence"),
+            ),
+        ),
+    ]
+
+    assert github_heading_slugs(nodes) == {
+        "evidence-heading": "evidence",
+        "second-heading": "evidence-1",
+        "Evidence": "Evidence-3",
+        "evidence-2": "evidence-2",
+        "evidence": "evidence-4",
+    }
+
+
 def test_a_bang_ending_text_is_escaped_even_with_nothing_after_it() -> None:
     assert markdown_of([{"type": "text", "body": "Done!"}]) == "Done\\!\n"
 

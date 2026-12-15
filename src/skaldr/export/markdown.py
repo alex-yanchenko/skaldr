@@ -2,9 +2,11 @@ import html
 import unicodedata
 from collections import Counter
 from collections.abc import Generator, Iterator, Mapping, Sequence
+from collections.abc import Set as AbstractSet
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import date
+from itertools import count
 from typing import Final, Literal, NoReturn, assert_never
 
 from skaldr.errors import ExportInvariantError
@@ -239,17 +241,33 @@ def _html_anchor(anchor: str) -> str:
     return f'<a id="{html.escape(anchor, quote=True)}"></a>'
 
 
-def _row_anchors(nodes: Sequence[Node]) -> Iterator[str]:
+def _table_row_anchors(nodes: Sequence[Node]) -> Iterator[str]:
     for node in nodes:
         if isinstance(node, TableNode):
             yield from (row.anchor for row in node.rows if row.anchor is not None)
-        yield from _row_anchors(nested_nodes(node))
+        yield from _table_row_anchors(nested_nodes(node))
+
+
+def _row_ids_clear_of_heading_slugs(
+    row_anchors: Sequence[str], heading_slugs: AbstractSet[str]
+) -> dict[str, str]:
+    taken = set(heading_slugs) | {anchor.casefold() for anchor in row_anchors}
+    ids: dict[str, str] = {}
+    for anchor in row_anchors:
+        if anchor.casefold() not in heading_slugs:
+            ids[anchor] = anchor
+            continue
+        ids[anchor] = next(
+            candidate for number in count(1) if (candidate := f"{anchor}-{number}").casefold() not in taken
+        )
+        taken.add(ids[anchor].casefold())
+    return ids
 
 
 def github_heading_slugs(nodes: Sequence[Node]) -> dict[str, str]:
     repeats: Counter[str] = Counter()
     taken: set[str] = set()
-    slugs: dict[str, str] = {anchor: anchor for anchor in _row_anchors(nodes)}
+    slugs: dict[str, str] = {}
     for anchor, text in _headings(nodes):
         base = slug = github_slug(export_visible_text(text))
         while slug in taken:
@@ -258,7 +276,7 @@ def github_heading_slugs(nodes: Sequence[Node]) -> dict[str, str]:
         taken.add(slug)
         if anchor is not None:
             slugs[anchor] = slug
-    return slugs
+    return slugs | _row_ids_clear_of_heading_slugs(list(_table_row_anchors(nodes)), taken)
 
 
 @dataclass(frozen=True)
@@ -366,7 +384,10 @@ class _MarkdownWriter:
         return heading_line(level, self.inline(runs))
 
     def table_lines(self, table: TableNode) -> list[str]:
-        return pipe_table_lines(table, self.runs, row_marker=_html_anchor)
+        return pipe_table_lines(table, self.runs, row_marker=self.row_marker)
+
+    def row_marker(self, anchor: str) -> str:
+        return _html_anchor(self.runs.heading_slugs.get(anchor, anchor))
 
     def list_lines(self, node: ListNode, use_alternate_markers: bool) -> list[str]:
         dash = _dash(use_alternate_markers)
