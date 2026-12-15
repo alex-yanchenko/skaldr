@@ -18,9 +18,11 @@ from skaldr.compute import (
     table_tallies,
 )
 from skaldr.models import Card, Cards, Comparison, MatrixCell, Request, Swimlane, Table, parse_report
+from skaldr.richtext import RichContext
 from tests.factories import (
     API_BADGES,
     EDGE_BADGES,
+    HAVE_BADGE,
     make_command_request,
     make_report,
     make_request,
@@ -259,13 +261,13 @@ def test_a_matrix_cell_shows_its_badge_name_beside_its_own_label() -> None:
         MatrixCell(row="r", col="c", label="n/a"),
     ]
 
-    displays = [matrix_cell_display(cell, badges) for cell in cells]
+    displays = [matrix_cell_display(cell, badges, RichContext()) for cell in cells]
 
     assert [(type(display), display) for display in displays] == [
-        (MatrixCellDisplay, MatrixCellDisplay(tone="blue", text="api", state=None)),
-        (MatrixCellDisplay, MatrixCellDisplay(tone="blue", text="yes", state="api")),
-        (MatrixCellDisplay, MatrixCellDisplay(tone="amber", text="", state=None)),
-        (MatrixCellDisplay, MatrixCellDisplay(tone=None, text="n/a", state=None)),
+        (MatrixCellDisplay, MatrixCellDisplay(tone="blue", text="api", state=None, text_is_markup=False)),
+        (MatrixCellDisplay, MatrixCellDisplay(tone="blue", text="yes", state="api", text_is_markup=True)),
+        (MatrixCellDisplay, MatrixCellDisplay(tone="amber", text="", state=None, text_is_markup=True)),
+        (MatrixCellDisplay, MatrixCellDisplay(tone=None, text="n/a", state=None, text_is_markup=True)),
     ]
 
 
@@ -279,13 +281,40 @@ def test_a_matrix_cell_names_a_state_only_when_the_badge_label_adds_to_the_cell_
         MatrixCell(row="r", col="c", badge="SPECIAL", label="x"),
     ]
 
-    assert [matrix_cell_display(cell, badges) for cell in cells] == [
-        MatrixCellDisplay(tone="red", text="lbl", state=None),
-        MatrixCellDisplay(tone="amber", text="lbl", state=None),
-        MatrixCellDisplay(tone="green", text="Have", state=None),
-        MatrixCellDisplay(tone="green", text="Have", state=None),
-        MatrixCellDisplay(tone="blue", text="x", state="A|B *x*"),
+    assert [matrix_cell_display(cell, badges, RichContext()) for cell in cells] == [
+        MatrixCellDisplay(tone="red", text="lbl", state=None, text_is_markup=True),
+        MatrixCellDisplay(tone="amber", text="lbl", state=None, text_is_markup=True),
+        MatrixCellDisplay(tone="green", text="Have", state=None, text_is_markup=False),
+        MatrixCellDisplay(tone="green", text="Have", state=None, text_is_markup=False),
+        MatrixCellDisplay(tone="blue", text="x", state="A|B *x*", text_is_markup=True),
     ]
+
+
+def test_a_matrix_label_that_repeats_the_badge_name_in_markup_names_the_state_once() -> None:
+    badges = parse_report(make_report(badges=HAVE_BADGE)).badges
+    bolded_name = MatrixCell(row="r", col="c", badge="HAVE", label="**Have**")
+
+    assert matrix_cell_display(bolded_name, badges, RichContext()) == MatrixCellDisplay(
+        tone="green", text="Have", state=None, text_is_markup=False
+    )
+
+
+def test_a_matrix_label_that_repeats_the_badge_name_as_a_link_keeps_the_link() -> None:
+    badges = parse_report(make_report(badges=HAVE_BADGE)).badges
+    linked_name = MatrixCell(row="r", col="c", badge="HAVE", label="[Have](https://example.test/proof)")
+
+    assert matrix_cell_display(linked_name, badges, RichContext()) == MatrixCellDisplay(
+        tone="green", text="[Have](https://example.test/proof)", state=None, text_is_markup=True
+    )
+
+
+def test_a_matrix_label_that_holds_markup_beside_a_different_badge_name_keeps_the_state() -> None:
+    badges = parse_report(make_report(badges=HAVE_BADGE)).badges
+    cell = MatrixCell(row="r", col="c", badge="HAVE", label="[runbook](https://example.test/proof)")
+
+    assert matrix_cell_display(cell, badges, RichContext()) == MatrixCellDisplay(
+        tone="green", text="[runbook](https://example.test/proof)", state="Have", text_is_markup=True
+    )
 
 
 @pytest.mark.parametrize(

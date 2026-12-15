@@ -40,7 +40,7 @@ from skaldr.models import (
     walk_blocks,
 )
 from skaldr.prose_blocks import rendered_strings
-from skaldr.richtext import PartAnchor, RichContext, parse_rich
+from skaldr.richtext import PartAnchor, RichContext, VisibleText, holds_a_link, parse_rich, write_runs
 
 _SLUG_CATEGORIES = frozenset("LNM")
 _SLUG_SEPARATORS = re.compile(r"-+")
@@ -496,18 +496,26 @@ class MatrixCellDisplay(NamedTuple):
     tone: BadgeColorLiteral | None
     text: str
     state: str | None
+    text_is_markup: bool
 
 
-def matrix_cell_display(cell: MatrixCell, badges: Mapping[str, Badge]) -> MatrixCellDisplay:
+def matrix_cell_display(
+    cell: MatrixCell, badges: Mapping[str, Badge], context: RichContext
+) -> MatrixCellDisplay:
     if cell.badge:
         badge = badges[cell.badge]
         state = badge.label.strip()
         if cell.label and not state:
-            return MatrixCellDisplay(badge.tone, cell.label, None)
-        if cell.label and state.casefold() != cell.label.strip().casefold():
-            return MatrixCellDisplay(badge.tone, cell.label, state)
-        return MatrixCellDisplay(badge.tone, badge.label, None)
-    return MatrixCellDisplay(cell.tone, cell.label or "", None)
+            return MatrixCellDisplay(badge.tone, cell.label, None, True)
+        if cell.label:
+            runs = parse_rich(cell.label, context)
+            shown = write_runs(runs, VisibleText()).strip()
+            if state.casefold() != shown.casefold():
+                return MatrixCellDisplay(badge.tone, cell.label, state, True)
+            if holds_a_link(runs):
+                return MatrixCellDisplay(badge.tone, cell.label, None, True)
+        return MatrixCellDisplay(badge.tone, badge.label, None, False)
+    return MatrixCellDisplay(cell.tone, cell.label or "", None, True)
 
 
 def reconcile_line(table: Table) -> str:

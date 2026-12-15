@@ -212,11 +212,12 @@ def lower_comparison(block: models.Comparison, lowering: Lowering) -> list[Node]
 def _matrix_cell(cell: models.MatrixCell | None, lowering: Lowering) -> TableCell:
     if cell is None:
         return TableCell(())
-    display = compute.matrix_cell_display(cell, lowering.report.badges)
+    display = compute.matrix_cell_display(cell, lowering.report.badges, lowering.rich_context)
     tone = models.BADGE_COLOR_TONE[display.tone] if display.tone else None
+    text = lowering.rich(display.text) if display.text_is_markup else plain(display.text)
     if display.state is None:
-        return TableCell(plain(display.text), tone)
-    return TableCell((*bold(display.state), Plain(" · "), *plain(display.text)), tone)
+        return TableCell(text, tone)
+    return TableCell((*bold(display.state), Plain(" · "), *text), tone)
 
 
 def lower_matrix(block: models.Matrix, lowering: Lowering) -> list[Node]:

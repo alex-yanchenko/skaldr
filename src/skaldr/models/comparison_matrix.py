@@ -85,10 +85,11 @@ class MatrixCell(FrozenModel):
         "a palette name (slate, blue, green, amber, red, violet, teal, sky) or a semantic name "
         "(neutral, info, success, warning, danger, accent). Use this OR `badge`, not both.",
     )
-    label: NonBlank | None = Field(
+    label: NonBlankRichText | None = Field(
         default=None,
-        description="Short text shown in the cell. With `badge` it is shown after the badge's label; with "
-        "`tone` it is the cell text; on its own it is plain text on an untinted cell.",
+        description="Short inline rich text shown in the cell (links, bold, code). With `badge` it is "
+        "shown after the badge's label; with `tone` it is the cell text; on its own it is plain text on "
+        "an untinted cell.",
     )
 
     @model_validator(mode="after")
