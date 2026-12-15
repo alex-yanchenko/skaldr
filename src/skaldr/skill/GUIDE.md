@@ -156,14 +156,14 @@ Prose fields (`text.body`, table `rich`/`text` cells, `callout.body`, list items
 
 **Math.** A single-backtick `` `code` `` span wrapped in dollars, `` $`\frac{a}{b}`$ ``, is inline LaTeX math (the expression holds no backtick, so `` $`x` and `y`$ `` is two code spans between dollars, and `` $` `$ `` fails the build as empty), and a `math` block (`{type: math, expression: '\sum_{i=1}^{n} x_i'}`) is display math on its own line. skaldr converts both to MathML when the page builds, so the page needs no script and loads no font file: the browser's own MathML support and math font draw them, and a browser or system without a math font shows the symbols in a fallback font. An expression the converter cannot read fails the build naming it, and so do an unknown command (a typo like `\simga`, a misspelt font like `\mathbbb{R}`, a command latex2mathml lacks like `\mathcolor`, or a backslash before a character no command uses, like `\<`), a fraction, stack, root or script missing a part (`\frac{a}`, `\overset{a}`, `\displaystyle_a`), an environment latex2mathml does not define (`aligned`, `equation`, or a typo like `pmatrx`; `matrix`, `pmatrix`, `bmatrix`, `cases`, `array`, `split` and `align` are defined), a colour that CSS Color Level 4 does not parse, or that holds a CSS comment or an unclosed parenthesis (`\color{simga}`; a name like `red` or `rebeccapurple`, `transparent`, `currentColor`, a hex value like `#f00`, `#ff0000` or `#ff000080`, and a function like `rgb(255,0,0)`, `hsl(0 100% 50%)` or `oklch(0.6 0.2 30)` are all colours in `\color` and `\textcolor`; `\colorbox` and `\fcolorbox` drop the spaces, and everything after a `%`, from their colours, so give those two a name, a hex value, or the comma form `rgb(255,0,0)`), a command that sets an attribute MathML has no use for (`\href`, `\class`, `\style`), and `$$`, which would end the Notion export's equation early (write `\$\$` for literal dollars). A backslash inside `\text{…}` is literal text. An entity typed there shows as typed when it is a named entity (`&lt;`), a decimal one (`&#60;`), a hex one with a capital X (`&#X3C;`), or a hex one without its closing semicolon (`&#x3C`). A hex entity written `&#x3C;` decodes to its character, as `\unicode{x3C}` does, and shows as U+FFFD instead when its code point is past U+10FFFF, a surrogate (U+D800 to U+DFFF), a control character other than tab and newline (U+0000 to U+001F and U+007F to U+009F), or a noncharacter (U+FDD0 to U+FDEF, or one ending in FFFE or FFFF such as U+FFFE or U+10FFFF). A lone `$` in prose, like `costs $5`, stays text. In YAML, single-quote an expression so its backslashes reach skaldr unchanged.
 
-**Same-page anchor links.** `[label](#slug)` jumps to a heading or section on the same page. The
+**Same-page anchor links.** `[label](#slug)` jumps to a heading, a section or an anchored table row (a row's `anchor`, see *The `table`*) on the same page. The
 `slug` is the heading text lowercased with every run of characters that are not letters, digits or
 combining marks turned to `-` (so `## Count pipeline` → `#count-pipeline`, and `## Über uns` →
 `#über-uns`; letters, digits and marks from any script are kept); duplicates get a `-2` suffix,
 matching the TOC. A slug that would equal an id the page itself uses (`skaldr-source`, `sc-menu`, or
 `ref-<key>` and `fnref-<key>` for a reference key) gets the suffix too, and an author `id` equal to
 one fails the build. A `#slug` that names no heading or section **fails the build**, so a dangling
-in-page link never ships. The GitHub-flavored export keeps the link; the Notion, ADF and Slack
+in-page link never ships (a row `anchor` and a heading or section `id` share one namespace). The GitHub-flavored export keeps the link; the Notion, ADF and Slack
 exports refuse a document holding one you wrote, since none of them can link to its own headings.
 
 **Typed links.** Four more link targets name a date, a person, an issue or another document instead of a URL. `[1 Oct](date:2026-10-01)` is a date chip, and a range is `[the week](date:2026-10-05/2026-10-09)`; a date is `YYYY-MM-DD`, a range holds two dates and its end is not before its start, and anything else fails the build naming the value. `[Ada](user:ada)` is a person chip: `ada` must be a key under `meta.people`, a map from a key (letters, digits, `_` and `-`) to `notion` (a `user://` id), `jira` (an account id) and `slack` (a member id: `U` then capital letters and digits, such as `U0EXAMPLE1`), all optional, and a key missing from the map fails the build naming it. `[ABC-123](jira:ABC-123)` is an issue link to `<meta.jira_site>/browse/ABC-123`, where `jira_site` is your `https://` Jira address with no username, password, query or fragment (a path is allowed, and a trailing slash is dropped); without `jira_site` the label shows as text, because the key alone names no site. The key is capitals, a hyphen and a number. `[the plan](doc:onboarding-plan#st2)` links to another skaldr document by its `doc_id`, with an optional `#section` id; the HTML page links to `onboarding-plan.html#st2` and the GitHub Markdown to `onboarding-plan.md`, which work when the files sit side by side under those names. The GitHub link drops the section, because GitHub makes a heading's anchor from its title and never from a section `id`. When an index document includes the part whose `publish.doc_id` is that document, the link is an in-page link to the section, or to the part's title when there is no `#section`, in the HTML page and the GitHub-flavored export; the Notion, ADF and Slack exports refuse it, since none of them can link to its own headings. Only that part's own sections (blocks with a `section` `id`) can be named: a heading, or a section of another part, fails the build, since the link would break once the parts publish separately. Two parts with the same `publish.doc_id` fail the build naming both files. Every label is rich text, and a typed link inside a flow label or other plain-text field reads as its label. Exports: see Exporting as Markdown.
@@ -302,13 +302,13 @@ or to keep a small block from stretching across the whole page.
 | `fact_strip` | One-line metadata row | `facts: [{label, value}]` (1 to 8) |
 | `key_value` | Vertical label/value metadata | `pairs: [{label, value}]` |
 | `def_list` | Labelled list: prominent term + rich body (e.g. Action/Expected/Say) | `items: [{term, body}]` |
-| `cards` | Headline numbers (a value may be author-set, or **derived** by counting a matrix / tables) | `items: [{label, value, of?, tone?, delta?, note?, badges?}]` OR a derived item `{badge, of_matrix \| of_tables, label?, tone?, note?}` |
+| `cards` | Headline numbers (a value may be author-set, or **derived** by counting a matrix / tables) | `items: [{label, value, of?, tone?, delta?, note?, badges?}]` OR a derived item `{badge, of_matrix \| of_tables, of_column?, label?, tone?, note?}` |
 | `badge_row` | A standalone row of chips, flat or grouped | `label?` + `items: [{key} \| {label, tone}]`, OR `groups: [{label, items[]}]` |
 | `callout` | "Stop and look" note | `tone: info\|success\|warning\|danger`, `title?`, `body`, `icon?` (one emoji, e.g. `"🚧"`) |
 | `status_list` | Checks / steps | `items: [{state: done\|current\|pending\|failed\|blocked, text}]` |
 | `meter` | Labelled bars | `items: [{label, value, max, tone?}]` |
 | `range` | One bar split by proportional span (see below) | `segments: [{label, span, tone?, sub?}]`, `axis?: {min?, max?}` |
-| `table` | The workhorse (see below) | `columns` (each `{key, label, kind?, width?, tone?}`), `groups`/`rows`, `reconcile?`, `totals?`, `rollup?`, `tint_by?`, `id?` (for `of_tables`) |
+| `table` | The workhorse (see below) | `columns` (each `{key, label, kind?, width?, tone?}`), `groups`/`rows` (a row may add `tone?`, `subrows?`, `anchor?`), `reconcile?`, `totals?`, `rollup?`, `tint_by?`, `id?` (for `of_tables`) |
 | `code` | Code / logs / diff | `content`, `label?`, `mode: plain\|diff`, `lang?` |
 | `math` | A display equation, written in LaTeX and rendered as MathML | `expression` |
 | `quote` | A verbatim quotation | `body`, `cite?` |
@@ -322,7 +322,7 @@ or to keep a small block from stretching across the whole page.
 | `fan` | One-to-many convergence / divergence (see below) | `hub: {label, tone?, note?, badges?}`, `spokes: [{label, tone?, note?, badges?}]`, `direction: in\|out` |
 | `chart` | Bar / line / donut of quantitative data (see below) | `variant: bar\|line\|donut`, `categories`+`series` or `slices`, `stacked?` |
 | `comparison` | Option-vs-option feature matrix (see below) | `options[]`, `rows: [{feature, values[]}]`, `highlight?`, `polarity?` |
-| `matrix` | Rows × columns with one state per cell: a coverage / RACI / capability grid (see below) | `rows[]`, `columns[]`, `cells: [{row, col, badge? \| tone?, label?}]`, `id?` (for `of_matrix`) |
+| `matrix` | Rows × columns with one state per cell: a coverage / RACI / capability grid (see below) | `rows[]`, `columns[]`, `cells: [{row, col, badge? \| tone?, label?, href?}]`, `id?` (for `of_matrix`) |
 | `swimlane` | Multi-track process on a lane × column grid, optional milestone groups + value rollups (see below) | `lanes[]`, `columns[]`, `steps: [{lane, col, n, label, group?, value?, url?, state?: done\|current\|todo\|blocked\|deferred, id?, depends_on?}]`, `groups?` |
 | `request` | A recorded call the reader can re-run: skaldr builds the curl, or you give the exact `command` (see below), which runs any shell line, including a secret-manager wrapper such as `doppler run`, `op run` or `vault-run`, so the credential never enters the page, or a `query` for a database, SQL or MCP call | `method` + `url` + `headers?` + `body?`, **or** `command` + `command_note?`, **or** `query: {runner, lang, content}`; `variables?`, `case_variable?`, `cases: [{label, value? or values?, command?, headers?, headers_add?, tone?, response, verdict?}]` |
 | `request_flow` | Calls that depend on each other, passing a captured value along (see below) | `variables?`, `steps: [{label, method + url + headers? + body? or command or query, case_variable?, cases (each with value? or values?, as in a request), captures?}]` |
@@ -345,7 +345,12 @@ drift. Two sources, each keyed by a `badge` (which also supplies the card's chip
 `badge` on a card *requires* one of these (for plain chips on a normal card, use `badges`):
 
 - **`of_matrix: <id>`**: count cells in the `matrix` with that `id` whose state is the badge; the
-  denominator is the matrix's total cell count.
+  denominator is the matrix's total cell count. Add **`of_column: "<column label>"`** to count the
+  badge in that one column and divide by that column's cells, which is the number of rows (blank cells
+  stay in the denominator). Use it when the columns are separate dimensions, such as Docs, Tests and
+  Alerts: 7 gaps in one 17-row column read 41.2% (7 of 17) with `of_column`, and 13.7% (7 of 51)
+  without it. A coverage grid, where every cell is the same kind of thing, does not need it. A column
+  the matrix does not declare fails the build, and `of_column` needs `of_matrix`.
 - **`of_tables: [<id>, …]`**: count the badge across several **tables** (a page-level summary over
   per-section tables). Each named table needs an `id` **and** a `rollup` (its `rollup.by` is the column
   counted); the denominator is the total rows across those tables. Reach for this when your rows carry
@@ -722,6 +727,34 @@ Each cell names a `row` + `col` from the axes, plus its fill:
 - `label: "…"` alone: plain short text on an untinted cell.
 - **omit the cell entirely for a blank.** At most one cell per (row, col); `badge` and `tone` are
   mutually exclusive.
+- **`label` is inline rich text**, like a table cell: `[runbook](https://example.com/rb)`, `**bold**`
+  and `` `code` `` work, so a verdict can carry its proof. A `label` that repeats the badge's name
+  (`**Have**` beside a badge named Have) is shown once, without the chip, and a link in it is kept. Row
+  and column labels stay plain text.
+- **`href`** makes the whole cell a link: an `http://` or `https://` URL, or `#anchor` for a heading,
+  section or table row on this page (a row's `anchor`, see *The `table`*). The link sits on the state
+  (the badge chip, or the text when no chip shows) and a click anywhere in the cell follows it; links
+  inside `label` stay clickable on their own, and the cell shows a focus ring for the keyboard. Links
+  cannot nest, so `href` fails the build on a cell that shows no text (a bare `tone`), and on a cell with
+  no chip whose text holds a link; the error names the cell. A `#anchor` that names nothing on the page
+  fails the build and `--check`, naming the cell. The GitHub export writes a web `href` and a `#anchor`
+  as links on the bold state (or the text); Notion, Jira and Slack write a web `href` as a link and drop
+  an `#anchor` jump, keeping the text.
+
+```yaml
+# a cell that jumps to its evidence row, with a proof link in its label
+- type: matrix
+  rows: [Receiving, Putaway]
+  columns: [Docs, Tests]
+  cells:
+    - { row: Receiving, col: Docs,  badge: HAVE, label: "[runbook](https://example.com/rb)", href: "#proof-receiving" }
+    - { row: Putaway,   col: Tests, badge: GAP,  href: "#proof-putaway" }
+- type: table
+  columns: [{ key: area, label: "Evidence" }, { key: note, label: "Note", kind: rich }]
+  rows:
+    - { area: Receiving, note: "Runbook reviewed.", anchor: proof-receiving }
+    - { area: Putaway,   note: "No tests yet.",     anchor: proof-putaway }
+```
 
 ```yaml
 # HAVE / PARTIAL / GAP declared in the page `badges:` map (see above)
@@ -1222,9 +1255,16 @@ A reference's `url`, like a swimlane step's, must be a well-formed `http`, `http
   It's all-or-none: set `width` on every in-cell column or none. A `placement: title` badge takes
   no width (it rides under the title); a `placement: cell` badge is a normal column and does.
 - **Column tone.** A column may set `tone` (any tone name, or its palette alias) to tint the whole column faintly, for example a variance column that needs the reader's eye: `{ key: variance, label: "Variance", kind: number, tone: warning }`. The header and group bands stay untinted. A row `tone` or a `tint_by` row tint paints over the column tint, so a flagged row reads as one unbroken band. A `placement: title` badge column takes no tone.
-- **Every row supplies every column key and nothing else** (plus an optional `subrows`, and an
-  optional `tone: muted | danger`). A row `tone` emphasises the whole row: `muted` dims and strikes
+- **Every row supplies every column key and nothing else** (plus an optional `subrows`, an
+  optional `tone: muted | danger`, and an optional `anchor`). A row `tone` emphasises the whole row: `muted` dims and strikes
   it (a rejected/superseded row), `danger` tints it red (a bad row).
+- **Row `anchor`** (a mapping row only; ASCII letters, digits, `_` and `-`) is the `id` of the row's
+  `<tr>`, so `[proof](#proof-1)` in prose, or a `matrix` cell's `href: "#proof-1"`, jumps to it and the
+  row is highlighted while it is the target. It is `anchor` and not `id` because a column keyed `id` is
+  common; a table that declares a column keyed `anchor` keeps that column, and its rows take no row
+  anchor. A row anchor shares one namespace with heading and section ids: a repeat fails the build, an
+  id the page itself uses is refused, and a heading slug derived from its text yields to it. The GitHub
+  export writes an `<a id="…"></a>` in the row's first cell so the link works there.
 - **Compact rows.** For a dense, data-heavy table, write a row as a **positional list** of values in
   column order instead of a mapping, with no repeated keys:
 
@@ -1655,6 +1695,7 @@ case, where the page is shared as a URL an agent later has to read back.
 | a `[^key]` citation and a `references` block | GitHub footnotes: the citation is `[^1]` and each cited source is a `[^1]: text [source](url)` definition where the block stands, which GitHub lists at the bottom of the page numbered in the order the citations first appear, so a number can differ from the HTML page's when sources are cited out of list order; a source nothing cites stays a bullet led by its bracketed number, and a citation stays a bracketed number linked to its source when its `references` block sits inside a toggle, a tab, a grid cell, a list item or a quote, or when it sits in a toggle's title | the bracketed number, linked to the source when it has a `url`, and a bulleted list of the sources led by their numbers |
 | `[the plan](doc:onboarding-plan#st2)` | a link to `onboarding-plan.md`; to a part of the same index, an in-page link | refused, since skaldr has no address for that document's Notion page; link to its https address instead. To a part of the same index, refused like a same-page link |
 | `` $`x_i`$ `` inline math | GitHub's `` $`x_i`$ `` math | Notion inline math, the same form |
+| a `matrix` cell's `href` | a link on the bold state, or on the text when no state shows; a `#anchor` links to the heading, section or table row, which has an `<a id="…"></a>` in its first cell | a web `href` is the same link; a `#anchor` jump is dropped, since Notion cannot link to its own headings, and the cell keeps its text |
 | a `code` block's `label` | a bold paragraph above the block, so a caption such as `Undo last commit` is not read as a command; one trailing colon is dropped, and a label that is only a colon writes no paragraph | the same |
 | an inline `` `code` `` span holding a closing tag (`</`) or a backtick | inline code | inline code, except that a span holding a backtick is refused, since no Notion form keeps it as code, and so is a span holding `</` inside a table cell, since Notion loses that cell's content, or inside a colour, highlight or underline span you wrote, since Notion closes the span there; write such code in a code block, or move it out of the table or the coloured, highlighted or underlined text. In a toned walkthrough step's title, such code is written outside the step's colour, and the rest of the title keeps it. A span holding `{color="…"}` or `{toggle="…"}` is written with a zero-width space after the brace, since Notion was seen reading `{color="…"}` as the block's colour in any block line and `{toggle="…"}` as a toggle attribute in a heading, and dropping it from the code; the space is invisible but stays in the copied text. In a table cell, a span holding an opening `<td>`, `<tr>` or `<table>` tag is written as plain escaped text without the code styling, since Notion splits the cell at it |
 | a file name in text, such as `notes.rs` | text | inline code when the extension is one Notion turns into a web link: `rs`, `pl`, `pm`, `ml`, `ai`, `io`, `zip`, `mov`, `cc`, `ps`, `so`, `tf`, `cr`, `nu`, `is`, `it`, `in`, `me`, `to`, `do`, `ar`, `java`, `sh`, `py` and `md` (checked against Notion). Matching is case-sensitive, and a token holding `://`, `@` or `www.` is never treated as a file name. Notion links a name whose extension is a top-level domain, so other such extensions may link too; extensions other than the ones listed here were not checked. Names with the extensions `cs`, `go`, `rb`, `kt`, `lua`, `ex`, `hs`, `sql`, `toml`, `ini`, `cfg`, `txt`, `log`, `csv`, `xml`, `ts`, `tsx`, `jsx`, `json`, `yml`, `html`, `css`, `c`, `h`, `swift`, `php` and `pdf` were seen staying text |
@@ -1730,6 +1771,7 @@ Interactive parts of the HTML (request input fields, live reload) have no Markdo
 | `[text](jira:KEY)` | a live issue card when a Jira site is known (`jira_site`); otherwise the text alone |
 | `[text](doc:id)` | refused, since skaldr has no address for that document's Jira issue; link to its https address instead. A link to a part of the same index is refused like a same-page link |
 | a same-page `[…](#id)` link | refused, since a Jira description cannot link to its own headings; write the heading's name without the link. A section's `fields.links` entry, which skaldr writes, is the linked section's title as text |
+| a `matrix` cell's `href` | a web `href` is a link on the bold state, or on the text when no state shows; a `#anchor` jump is dropped, since a Jira description cannot link to its own headings, and the cell keeps its text; the export still goes ahead |
 
 The ADF export refuses:
 
@@ -1784,6 +1826,7 @@ ADF limits what each container may hold, and skaldr does not guess. A walkthroug
 | `[1 Oct](date:2026-10-01)` | the label as text, `1 Oct`, since canvas Markdown has no date syntax and shows an HTML tag as its literal text; a label of only spaces writes the date as written after `date:`, `2026-10-01` or `2026-10-05/2026-10-09` |
 | `[Ada](user:ada)` | a member mention, `![](@U0EXAMPLE1)`, when the person has a `slack` id, which Slack shows as the member's own name in place of the label; otherwise the label as text |
 | a same-page `[…](#id)` link | refused, since a canvas cannot link to its own headings; write the heading's name without the link. A section's `fields.links` entry, which skaldr writes, is the linked section's title as text |
+| a `matrix` cell's `href` | a web `href` is a link on the bold state, or on the text when no state shows; a `#anchor` jump is dropped, since a canvas cannot link to its own headings, and the cell keeps its text; the export still goes ahead |
 | `[the plan](doc:…)` | refused, since skaldr has no address for that document's canvas; link to its https address instead. A link to a part of the same index is refused like a same-page link |
 
 The canvas export refuses:
