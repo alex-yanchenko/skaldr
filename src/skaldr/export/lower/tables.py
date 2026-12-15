@@ -107,9 +107,8 @@ def _body_cell(block: models.Table, column: models.Column, row: models.Row, lowe
 
 def _table_row(block: models.Table, row: models.Row, lowering: Lowering) -> TableRow:
     row_cells = tuple(_body_cell(block, column, row, lowering) for column in block.cell_columns)
-    if row.tone:
-        return TableRow(row_cells, row.tone, anchor=row.anchor)
-    return TableRow(row_cells, tint=_badge_tint(block, row, lowering), anchor=row.anchor)
+    tint = None if row.tone else _badge_tint(block, row, lowering)
+    return TableRow(row_cells, row.tone, tint=tint, anchor=row.anchor)
 
 
 def _table_body(block: models.Table, lowering: Lowering) -> list[TableRow]:

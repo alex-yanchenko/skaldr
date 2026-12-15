@@ -94,7 +94,7 @@ def reference_numbers(report: Report) -> dict[str, int]:
     return numbers
 
 
-def _row_anchors(report: Report) -> list[str]:
+def _report_row_anchors(report: Report) -> list[str]:
     return [
         row.anchor
         for table in iter_tables(report.blocks)
@@ -104,7 +104,7 @@ def _row_anchors(report: Report) -> list[str]:
 
 
 def valid_anchor_ids(report: Report, slugs: Mapping[int, str]) -> frozenset[str]:
-    return frozenset(slugs.values()) | frozenset(_row_anchors(report))
+    return frozenset(slugs.values()) | frozenset(_report_row_anchors(report))
 
 
 def anchor_slugs(report: Report) -> dict[int, str]:
@@ -121,7 +121,7 @@ def anchor_slugs(report: Report) -> dict[int, str]:
             f"anchor id '{reserved}' is one the page itself uses (the source block, the settings menu, the "
             "contents panel, or a reference and its citation); give the heading or section another id"
         )
-    row_anchors = _row_anchors(report)
+    row_anchors = _report_row_anchors(report)
     reserved_row = next((anchor for anchor in row_anchors if anchor in page_ids), None)
     if reserved_row is not None:
         raise ReportError(
@@ -311,25 +311,28 @@ def validate_rich_text_fields(report: Report, context: RichContext) -> None:
             parse_rich(text, context)
         except ReportError as error:
             raise ReportError(f"{'.'.join(path)}: {error}") from error
-    _validate_matrix_cell_hrefs(report, context)
 
 
-def _validate_matrix_cell_hrefs(report: Report, context: RichContext) -> None:
+def validate_matrix_cell_hrefs(report: Report, context: RichContext) -> None:
     for path, block in report.located_blocks:
         if not isinstance(block, Matrix):
             continue
         for index, cell in enumerate(block.cells):
             if cell.href is not None:
-                problem = _matrix_cell_href_problem(cell, report.badges, context)
+                problem = _matrix_cell_href_problem(cell, cell.href, report.badges, context)
                 if problem is not None:
                     raise ReportError(f"{path}.cells.{index}.href: {problem}")
 
 
+def validate_rich_text_and_matrix_cell_hrefs(report: Report, context: RichContext) -> None:
+    validate_rich_text_fields(report, context)
+    validate_matrix_cell_hrefs(report, context)
+
+
 def _matrix_cell_href_problem(
-    cell: MatrixCell, badges: Mapping[str, Badge], context: RichContext
+    cell: MatrixCell, href: str, badges: Mapping[str, Badge], context: RichContext
 ) -> str | None:
     name = f"matrix cell ('{cell.row}', '{cell.col}')"
-    href = cell.href or ""
     if (
         href.startswith("#")
         and context.anchor_ids is not None
@@ -492,31 +495,31 @@ class DerivedTally(TypedDict):
 
 
 class MatrixTally(DerivedTally):
-    columns: dict[str, DerivedTally]  # column label -> the same tally taken within that one column
+    columns: dict[str, DerivedTally]
 
 
 def matrix_tallies(report: Report) -> dict[str, MatrixTally]:
-    """`matrix id -> {counts: {badge: n}, total: rows*columns}` for every id'd matrix — the derived
-    source a `cards` item reads via `of_matrix`. The denominator is the full grid (blank cells count as
-    uncovered), so a derived card's percentage is the share of the whole matrix in that state. A matrix
-    with no id contributes nothing (only referenceable matrices are tallied)."""
+    """`matrix id -> {counts, total: rows*columns, columns}` for every id'd matrix, `columns` being the same
+    tally per column — the derived source a `cards` item reads via `of_matrix`. The denominator is the
+    full grid (blank cells count as uncovered), so a derived card's percentage is the share of the whole
+    matrix in that state. A matrix with no id contributes nothing (only referenceable matrices are
+    tallied)."""
     tallies: dict[str, MatrixTally] = {}
     for matrix in iter_matrices(report.blocks):
         if matrix.id is None:
             continue
-        counts: Counter[str] = Counter(cell.badge for cell in matrix.cells if cell.badge is not None)
+        counted: Counter[tuple[str, str]] = Counter(
+            (cell.col, cell.badge) for cell in matrix.cells if cell.badge is not None
+        )
+        whole_grid: Counter[str] = Counter()
+        for (_, badge), number in counted.items():
+            whole_grid[badge] += number
         tallies[matrix.id] = {
-            "counts": dict(counts),
+            "counts": dict(whole_grid),
             "total": len(matrix.rows) * len(matrix.columns),
             "columns": {
                 column: {
-                    "counts": dict(
-                        Counter(
-                            cell.badge
-                            for cell in matrix.cells
-                            if cell.col == column and cell.badge is not None
-                        )
-                    ),
+                    "counts": {badge: number for (col, badge), number in counted.items() if col == column},
                     "total": len(matrix.rows),
                 }
                 for column in matrix.columns
@@ -583,16 +586,16 @@ def matrix_cell_display(
         badge = badges[cell.badge]
         state = badge.label.strip()
         if cell.label and not state:
-            return MatrixCellDisplay(badge.tone, cell.label, None, True)
+            return MatrixCellDisplay(badge.tone, cell.label, None, text_is_markup=True)
         if cell.label:
             runs = parse_rich(cell.label, context)
             shown = write_runs(runs, VisibleText()).strip()
             if state.casefold() != shown.casefold():
-                return MatrixCellDisplay(badge.tone, cell.label, state, True)
+                return MatrixCellDisplay(badge.tone, cell.label, state, text_is_markup=True)
             if holds_a_link(runs):
-                return MatrixCellDisplay(badge.tone, cell.label, None, True)
-        return MatrixCellDisplay(badge.tone, badge.label, None, False)
-    return MatrixCellDisplay(cell.tone, cell.label or "", None, True)
+                return MatrixCellDisplay(badge.tone, cell.label, None, text_is_markup=True)
+        return MatrixCellDisplay(badge.tone, badge.label, None, text_is_markup=False)
+    return MatrixCellDisplay(cell.tone, cell.label or "", None, text_is_markup=True)
 
 
 def reconcile_line(table: Table) -> str:

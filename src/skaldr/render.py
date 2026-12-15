@@ -307,7 +307,7 @@ def _render(
         jira_site=jira_site,
         part_anchors=part_anchors,
     )
-    compute.validate_rich_text_fields(report, rich_context)
+    compute.validate_rich_text_and_matrix_cell_hrefs(report, rich_context)
     # Templates render top-to-bottom, so this set fills with each `[^key]` as prose renders; the
     # trailing references list reads it to give a cited key a backlink and skip one never cited.
     cited_references: set[str] = set()

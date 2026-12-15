@@ -5,9 +5,11 @@ import pytest
 
 from skaldr.compute import DerivedCardTally, derived_card_tally, matrix_tallies, table_tallies
 from skaldr.errors import ReportError
+from skaldr.export import render_export
+from skaldr.export_targets import EXPORT_TARGETS, ExportTarget
 from skaldr.models import Cards, Report, parse_report
 from skaldr.render import render_html
-from tests.factories import make_report, markdown_of, notion_of, slack_of
+from tests.factories import make_report
 
 DIMENSION_BADGES: dict[str, Any] = {
     "GAP": {"label": "Gap", "tone": "red", "legend": "missing"},
@@ -65,23 +67,21 @@ def test_html_shows_the_column_share_and_leaves_a_card_without_of_column_on_the_
         )
     )
 
-    assert (
-        '<div class="n">7<span class="pct">41.2%</span></div>' in html,
-        '<div class="n">7<span class="pct">13.7%</span></div>' in html,
-    ) == (True, True)
+    assert '<div class="n">7<span class="pct">41.2%</span></div>' in html
+    assert '<div class="n">7<span class="pct">13.7%</span></div>' in html
 
 
-def test_every_export_shows_the_column_share() -> None:
+@pytest.mark.parametrize("target", EXPORT_TARGETS)
+def test_every_export_shows_the_column_share(target: ExportTarget) -> None:
     blocks = [
         _cards({"badge": "GAP", "of_matrix": "baseline", "of_column": "Docs"}),
         _matrix_of_17_rows_and_3_columns(),
     ]
+    report = parse_report(make_report(blocks=blocks, badges=DIMENSION_BADGES))
 
-    assert [
-        "7 (41.2%)" in markdown_of(blocks, badges=DIMENSION_BADGES),
-        "7 (41.2%)" in notion_of(blocks, badges=DIMENSION_BADGES),
-        "7 (41.2%)" in slack_of(blocks, badges=DIMENSION_BADGES),
-    ] == [True, True, True]
+    page = "".join(render_export(report, target).pages.values())
+
+    assert "7 (41.2%)" in page
 
 
 def test_of_column_without_of_matrix_is_refused() -> None:
@@ -115,7 +115,9 @@ def test_of_column_naming_a_column_the_matrix_lacks_is_refused_with_the_path_and
 def test_a_blank_of_column_is_refused() -> None:
     card = {"badge": "GAP", "of_matrix": "baseline", "of_column": "  "}
 
-    with pytest.raises(ReportError, match=r"items\.0\.of_column"):
+    with pytest.raises(
+        ReportError, match=re.escape("blocks.0.cards.items.0.of_column: String should match pattern '\\S'")
+    ):
         parse_report(
             make_report(blocks=[_cards(card), _matrix_of_17_rows_and_3_columns()], badges=DIMENSION_BADGES)
         )

@@ -82,7 +82,7 @@ def lowering_for(report: Report) -> Lowering:
         jira_site=report.meta.jira_site,
         part_anchors=compute.part_anchors(report, anchors),
     )
-    compute.validate_rich_text_fields(report, rich_context)
+    compute.validate_rich_text_and_matrix_cell_hrefs(report, rich_context)
     return Lowering(
         report=report,
         rich_context=rich_context,

@@ -18,7 +18,7 @@ from skaldr.models.primitives import (
     require_web_url,
 )
 
-ANCHOR_PREFIX: Final = "#"
+_ANCHOR_PREFIX: Final = "#"
 _HREF_SUBJECT: Final = "matrix cell `href`"
 _HREF_MUST_BE: Final = (
     f"{_HREF_SUBJECT} must be {WEB_URL_WORDING}, or a `#anchor` on this page naming a heading, section or "
@@ -115,8 +115,8 @@ class MatrixCell(FrozenModel):
     def _web_url_or_same_page_anchor(cls, href: str | None) -> str | None:
         if href is None:
             return href
-        if href.startswith(ANCHOR_PREFIX):
-            if not re.fullmatch(r"#\S+", href):
+        if href.startswith(_ANCHOR_PREFIX):
+            if not re.fullmatch(rf"{re.escape(_ANCHOR_PREFIX)}\S+", href):
                 raise ValueError(_HREF_MUST_BE)
             return href
         if not href.startswith(WEB_URL_SCHEMES):

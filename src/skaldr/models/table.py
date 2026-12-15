@@ -35,7 +35,7 @@ _RECONCILIATION_ERROR_TYPE = "reconciliation"
 RowTone = Literal["muted", "danger"]
 # Row-dict keys with a reserved meaning (not column values). A column may not use one as its key.
 _ROW_RESERVED_KEYS = frozenset({"subrows", "tone"})
-ROW_ANCHOR_KEY: Final = "anchor"
+_ROW_ANCHOR_KEY: Final = "anchor"
 
 
 def _mapped_rows(rows: object) -> list[MappedRow]:
@@ -217,14 +217,14 @@ def _subrows(raw_subrows: object, loc: str) -> tuple[Subrow, ...]:
 
 
 def _row_anchor(row: MappedRow, keys: AbstractSet[str], loc: str) -> str | None:
-    if ROW_ANCHOR_KEY in keys or ROW_ANCHOR_KEY not in row:
+    if _ROW_ANCHOR_KEY in keys or _ROW_ANCHOR_KEY not in row:
         return None
-    anchor = row[ROW_ANCHOR_KEY]
+    anchor = row[_ROW_ANCHOR_KEY]
     if not isinstance(anchor, str):
-        raise ValueError(f"{loc}.{ROW_ANCHOR_KEY}: a row anchor must be a string")
+        raise ValueError(f"{loc}.{_ROW_ANCHOR_KEY}: a row anchor must be a string")
     if not re.fullmatch(REFERENCE_KEY_PATTERN, anchor):
         raise ValueError(
-            f"{loc}.{ROW_ANCHOR_KEY}: a row anchor may hold only ASCII letters, digits, _ and -, "
+            f"{loc}.{_ROW_ANCHOR_KEY}: a row anchor may hold only ASCII letters, digits, _ and -, "
             f"and must not be empty (got {anchor!r})"
         )
     return anchor
@@ -233,7 +233,7 @@ def _row_anchor(row: MappedRow, keys: AbstractSet[str], loc: str) -> str | None:
 def _parsed_row(row: MappedRow, columns: Sequence[Column], loc: str) -> Row:
     keys = {column.key for column in columns}
     anchor = _row_anchor(row, keys, loc)
-    reserved = _ROW_RESERVED_KEYS if ROW_ANCHOR_KEY in keys else _ROW_RESERVED_KEYS | {ROW_ANCHOR_KEY}
+    reserved = _ROW_RESERVED_KEYS if _ROW_ANCHOR_KEY in keys else _ROW_RESERVED_KEYS | {_ROW_ANCHOR_KEY}
     present = set(row) - reserved
     missing = keys - present
     extra = present - keys
@@ -259,7 +259,7 @@ def _parsed_row(row: MappedRow, columns: Sequence[Column], loc: str) -> Row:
                 texts[column.key] = _string_cell(value, column.kind, cell_loc)
             case _:
                 assert_never(column.kind)
-    return Row(texts, numbers, badges, indicators, tone, _subrows(row.get("subrows"), loc), anchor)
+    return Row(texts, numbers, badges, indicators, tone, _subrows(row.get("subrows"), loc), anchor=anchor)
 
 
 def _parsed_rows(rows: Sequence[MappedRow], columns: Sequence[Column], loc: str) -> tuple[Row, ...]:
@@ -500,7 +500,7 @@ class Table(BlockBase):
 
     def located_row_anchors(self) -> list[tuple[str, str]]:
         return [
-            (f"{loc}.{ROW_ANCHOR_KEY}", row.anchor)
+            (f"{loc}.{_ROW_ANCHOR_KEY}", row.anchor)
             for (loc, _), row in zip(self.located_rows(), self.body_rows, strict=True)
             if row.anchor is not None
         ]
