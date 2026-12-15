@@ -115,6 +115,85 @@ def test_the_emitted_model_shows_each_row_as_authored_with_its_tone_aliases_reso
     ]
 
 
+def test_a_row_anchor_is_read_beside_the_cells_it_marks() -> None:
+    table = parsed_block(
+        Table,
+        make_table(TEXT_COLUMN, rows=[{"a": "x", "anchor": "proof-1"}, {"a": "y"}]),
+    )
+
+    assert table.body_rows == (Row(texts={"a": "x"}, anchor="proof-1"), Row(texts={"a": "y"}))
+
+
+def test_a_grouped_row_takes_an_anchor_too() -> None:
+    table = parsed_block(
+        Table,
+        make_table(TEXT_COLUMN, groups=[{"name": "G", "rows": [{"a": "x", "anchor": "proof-1"}]}]),
+    )
+
+    assert table.body_rows == (Row(texts={"a": "x"}, anchor="proof-1"),)
+
+
+def test_a_table_that_declares_an_anchor_column_keeps_anchor_as_that_columns_value() -> None:
+    columns = [{"key": "a", "label": "A"}, {"key": "anchor", "label": "Anchor"}]
+
+    table = parsed_block(Table, make_table(columns, rows=[{"a": "x", "anchor": "not an id"}]))
+
+    assert table.body_rows == (Row(texts={"a": "x", "anchor": "not an id"}),)
+
+
+def test_a_positional_row_in_a_table_with_an_anchor_column_stays_a_value_row() -> None:
+    columns = [{"key": "a", "label": "A"}, {"key": "anchor", "label": "Anchor"}]
+
+    table = parsed_block(Table, make_table(columns, rows=[["x", "y"]]))
+
+    assert table.body_rows == (Row(texts={"a": "x", "anchor": "y"}),)
+
+
+@pytest.mark.parametrize(
+    ("anchor", "message"),
+    [
+        pytest.param("has space", "rows.0.anchor: a row anchor may hold only", id="a-space"),
+        pytest.param("", "rows.0.anchor: a row anchor may hold only", id="blank"),
+        pytest.param(3, "rows.0.anchor: a row anchor must be a string", id="a-number"),
+    ],
+)
+def test_a_row_anchor_that_is_not_an_id_is_refused_at_its_path(anchor: object, message: str) -> None:
+    report = make_report(blocks=[make_table(TEXT_COLUMN, rows=[{"a": "x", "anchor": anchor}])])
+
+    with pytest.raises(ReportError, match=re.escape(message)):
+        parse_report(report)
+
+
+def test_two_rows_with_the_same_anchor_are_refused_at_both_paths() -> None:
+    report = make_report(
+        blocks=[
+            make_table(TEXT_COLUMN, rows=[{"a": "x", "anchor": "dup"}]),
+            make_table(TEXT_COLUMN, groups=[{"name": "G", "rows": [{"a": "y", "anchor": "dup"}]}]),
+        ]
+    )
+
+    with pytest.raises(
+        ReportError,
+        match=re.escape(
+            "anchor id(s) used more than once: ['dup'], at blocks.0.table.rows.0.anchor, "
+            "blocks.1.table.groups.0.rows.0.anchor; heading, section and row anchors share one namespace"
+        ),
+    ):
+        parse_report(report)
+
+
+def test_a_row_anchor_that_repeats_a_heading_id_is_refused() -> None:
+    report = make_report(
+        blocks=[
+            {"type": "heading", "text": "H", "id": "dup"},
+            make_table(TEXT_COLUMN, rows=[{"a": "x", "anchor": "dup"}]),
+        ]
+    )
+
+    with pytest.raises(ReportError, match=re.escape("anchor id(s) used more than once: ['dup']")):
+        parse_report(report)
+
+
 @pytest.mark.parametrize(
     ("row", "message"),
     [

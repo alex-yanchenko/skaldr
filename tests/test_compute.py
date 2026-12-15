@@ -29,6 +29,7 @@ from skaldr.compute import (
     toc_entries,
     url_host,
     used_badges,
+    valid_anchor_ids,
     variable_parts,
 )
 from skaldr.errors import ReportError
@@ -799,6 +800,67 @@ def test_anchor_slugs_yield_to_the_ids_the_page_itself_uses() -> None:
         "fnref-a-2",
         "ref-b",
     ]
+
+
+def _table_with_anchored_rows(*anchors: str) -> dict[str, object]:
+    return {
+        "type": "table",
+        "columns": [{"key": "a", "label": "A"}],
+        "rows": [{"a": anchor, "anchor": anchor} for anchor in anchors],
+    }
+
+
+def test_a_heading_slug_derived_from_its_text_yields_to_a_row_anchor() -> None:
+    report = parse_report(
+        make_report(
+            blocks=[
+                {"type": "heading", "text": "Evidence"},
+                _table_with_anchored_rows("evidence"),
+            ],
+        )
+    )
+
+    assert list(anchor_slugs(report).values()) == ["evidence-2"]
+
+
+def test_the_valid_anchors_are_the_heading_slugs_and_the_row_anchors() -> None:
+    report = parse_report(
+        make_report(
+            blocks=[
+                {"type": "heading", "text": "Evidence"},
+                _table_with_anchored_rows("proof-1", "proof-2"),
+                {"type": "section", "title": "Inside", "blocks": [_table_with_anchored_rows("nested")]},
+            ],
+        )
+    )
+
+    assert valid_anchor_ids(report, anchor_slugs(report)) == {
+        "evidence",
+        "inside",
+        "proof-1",
+        "proof-2",
+        "nested",
+    }
+
+
+@pytest.mark.parametrize("row_anchor", ["skaldr-source", "sc-menu", "skaldr-contents", "ref-a", "fnref-a"])
+def test_anchor_slugs_refuse_a_row_anchor_the_page_itself_uses(row_anchor: str) -> None:
+    report = parse_report(
+        make_report(
+            blocks=[
+                _table_with_anchored_rows(row_anchor),
+                {"type": "references", "items": [{"key": "a", "text": "A"}]},
+            ],
+        )
+    )
+
+    with pytest.raises(ReportError) as raised:
+        anchor_slugs(report)
+
+    assert str(raised.value) == (
+        f"row anchor '{row_anchor}' is one the page itself uses (the source block, the settings menu, the "
+        "contents panel, or a reference and its citation); give the row another anchor"
+    )
 
 
 @pytest.mark.parametrize("author_id", ["skaldr-source", "sc-menu", "skaldr-contents", "ref-a", "fnref-a"])

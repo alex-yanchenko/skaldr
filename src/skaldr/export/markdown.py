@@ -235,10 +235,21 @@ def _headings(nodes: Sequence[Node]) -> Iterator[tuple[str | None, ExportRich]]:
         yield from _headings(nested_nodes(node))
 
 
+def _html_anchor(anchor: str) -> str:
+    return f'<a id="{html.escape(anchor, quote=True)}"></a>'
+
+
+def _row_anchors(nodes: Sequence[Node]) -> Iterator[str]:
+    for node in nodes:
+        if isinstance(node, TableNode):
+            yield from (row.anchor for row in node.rows if row.anchor is not None)
+        yield from _row_anchors(nested_nodes(node))
+
+
 def github_heading_slugs(nodes: Sequence[Node]) -> dict[str, str]:
     repeats: Counter[str] = Counter()
     taken: set[str] = set()
-    slugs: dict[str, str] = {}
+    slugs: dict[str, str] = {anchor: anchor for anchor in _row_anchors(nodes)}
     for anchor, text in _headings(nodes):
         base = slug = github_slug(export_visible_text(text))
         while slug in taken:
@@ -355,7 +366,7 @@ class _MarkdownWriter:
         return heading_line(level, self.inline(runs))
 
     def table_lines(self, table: TableNode) -> list[str]:
-        return pipe_table_lines(table, self.runs)
+        return pipe_table_lines(table, self.runs, row_marker=_html_anchor)
 
     def list_lines(self, node: ListNode, use_alternate_markers: bool) -> list[str]:
         dash = _dash(use_alternate_markers)

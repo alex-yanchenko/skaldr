@@ -2,6 +2,7 @@ import re
 
 import pytest
 
+from skaldr.errors import ReportError
 from skaldr.models import Report, parse_report
 from skaldr.render import render_html
 from tests.factories import (
@@ -35,6 +36,38 @@ def test_a_labelled_badge_column_without_a_placement_is_its_own_html_column() ->
     assert "<thead><tr><th>View</th><th>Access</th></tr></thead>" in html
     assert '<td class="bc"><span class="chip blue">Write</span></td>' in html
     assert '<div><span class="chip green">Live</span></div>' in html
+
+
+def test_an_anchored_row_is_a_tr_a_link_can_jump_to() -> None:
+    table = make_table(
+        [{"key": "a", "label": "A"}], rows=[{"a": "first", "anchor": "proof-1"}, {"a": "second"}]
+    )
+    prose = {"type": "text", "body": "See [the proof](#proof-1)."}
+
+    html = render_html(parse_report(make_report(blocks=[prose, table])))
+
+    assert [
+        '<a href="#proof-1">the proof</a>' in html,
+        '<tr id="proof-1" class="row">' in html,
+        '<tr class="row">' in html,
+    ] == [True, True, True]
+
+
+def test_a_link_to_an_anchor_no_row_or_heading_has_still_fails_the_render() -> None:
+    table = make_table([{"key": "a", "label": "A"}], rows=[{"a": "first", "anchor": "proof-1"}])
+    prose = {"type": "text", "body": "See [the proof](#proof-2)."}
+
+    with pytest.raises(ReportError, match="unknown anchor '#proof-2'"):
+        render_html(parse_report(make_report(blocks=[prose, table])))
+
+
+def test_the_row_a_reader_jumps_to_is_highlighted_and_clears_the_sticky_header() -> None:
+    html = render_html(parse_report(make_report(blocks=[{"type": "text", "body": "x"}])))
+
+    assert [
+        "& tbody tr.row:target > td{background-color:var(--accent-bg)}" in html,
+        "& tbody tr.row{scroll-margin-top:var(--hdr-h)}" in html,
+    ] == [True, True]
 
 
 def test_row_tone_renders_on_the_tr() -> None:

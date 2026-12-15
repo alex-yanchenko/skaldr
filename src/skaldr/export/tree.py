@@ -80,6 +80,7 @@ class TableRow:
     tone: ToneName | None = None
     emphasis: Literal["group", "total"] | None = None
     tint: ToneName | None = None
+    anchor: str | None = None
 
     @property
     def fill(self) -> ToneName | None:

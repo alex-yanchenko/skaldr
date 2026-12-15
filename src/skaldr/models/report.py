@@ -220,14 +220,22 @@ class Report(FrozenModel):
 
     @model_validator(mode="after")
     def _validate_anchor_ids_unique(self) -> "Report":
+        explicit_ids = [
+            (f"{path}.id", block.id)
+            for path, block in self.located_blocks
+            if isinstance(block, Heading | Section) and block.id is not None
+        ]
+        _refuse_repeats(explicit_ids, "heading/section id(s)", "heading and section ids must be unique")
+        row_anchors = [
+            (f"{path}.{loc}", anchor)
+            for path, block in self.located_blocks
+            if isinstance(block, Table)
+            for loc, anchor in block.located_row_anchors()
+        ]
         _refuse_repeats(
-            [
-                (f"{path}.id", block.id)
-                for path, block in self.located_blocks
-                if isinstance(block, Heading | Section) and block.id is not None
-            ],
-            "heading/section id(s)",
-            "heading and section ids must be unique",
+            [*explicit_ids, *row_anchors],
+            "anchor id(s)",
+            "heading, section and row anchors share one namespace, so each must be unique",
         )
         return self
 

@@ -52,6 +52,7 @@ from skaldr.compute.page import (
     toc_entries,
     url_host,
     used_badges,
+    valid_anchor_ids,
     validate_rich_text_fields,
 )
 from skaldr.compute.requests import (
@@ -197,6 +198,7 @@ __all__ = [
     "toc_entries",
     "url_host",
     "used_badges",
+    "valid_anchor_ids",
     "validate_rich_text_fields",
     "variable_parts",
 ]

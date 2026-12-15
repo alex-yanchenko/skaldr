@@ -296,7 +296,7 @@ def _render(
         return strips[id(owner)]
 
     ref_numbers = compute.reference_numbers(report)
-    anchor_ids = frozenset(slugs.values())
+    anchor_ids = compute.valid_anchor_ids(report, slugs)
     people = report.meta.people
     jira_site = report.meta.jira_site
     part_anchors = compute.part_anchors(report, slugs)
@@ -472,7 +472,7 @@ def _meta_blank_locations(report: Report) -> Iterator[tuple[str, str]]:
 def _rich_blank_locations(report: Report) -> Iterator[tuple[str, str]]:
     slugs = compute.anchor_slugs(report)
     ref_numbers = compute.reference_numbers(report)
-    anchor_ids = frozenset(slugs.values())
+    anchor_ids = compute.valid_anchor_ids(report, slugs)
     part_anchors = compute.part_anchors(report, slugs)
     for path, text in compute.rich_text_strings(report):
         names: set[str] = set()

@@ -436,6 +436,34 @@ def test_an_anchor_link_to_a_heading_whose_github_slug_is_empty_is_its_label() -
     assert render_markdown(nodes) == "## !!\\!\n\nx\n"
 
 
+def test_an_anchored_table_row_gets_an_html_anchor_in_its_first_cell_for_a_github_link_to_reach() -> None:
+    table = {
+        "type": "table",
+        "columns": [{"key": "a", "label": "A"}, {"key": "b", "label": "B"}],
+        "rows": [{"a": "first", "b": "1", "anchor": "proof-1"}, {"a": "second", "b": "2"}],
+    }
+
+    page = markdown_of([{"type": "text", "body": "See [the proof](#proof-1)."}, table])
+
+    assert page == (
+        "See [the proof](#proof-1).\n\n"
+        "| A | B |\n| --- | --- |\n"
+        '| <a id="proof-1"></a>first | 1 |\n'
+        "| second | 2 |\n"
+    )
+
+
+def test_a_row_anchor_is_a_slug_target_though_no_heading_carries_it() -> None:
+    nodes = [
+        TableNode(
+            (TableCell((Plain("A"),)),),
+            (TableRow((TableCell((Plain("x"),)),), anchor="proof-1"),),
+        )
+    ]
+
+    assert github_heading_slugs(nodes) == {"proof-1": "proof-1"}
+
+
 def test_a_bang_ending_text_is_escaped_even_with_nothing_after_it() -> None:
     assert markdown_of([{"type": "text", "body": "Done!"}]) == "Done\\!\n"
 

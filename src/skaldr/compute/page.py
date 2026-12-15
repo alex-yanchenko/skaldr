@@ -94,6 +94,19 @@ def reference_numbers(report: Report) -> dict[str, int]:
     return numbers
 
 
+def _row_anchors(report: Report) -> list[str]:
+    return [
+        row.anchor
+        for table in iter_tables(report.blocks)
+        for row in table.body_rows
+        if row.anchor is not None
+    ]
+
+
+def valid_anchor_ids(report: Report, slugs: Mapping[int, str]) -> frozenset[str]:
+    return frozenset(slugs.values()) | frozenset(_row_anchors(report))
+
+
 def anchor_slugs(report: Report) -> dict[int, str]:
     """`id(block) -> slug` for every heading and section, in document order. One source for the
     heading/section `id` attribute, the TOC, and same-page `#link` targets so they can't drift. An
@@ -108,9 +121,16 @@ def anchor_slugs(report: Report) -> dict[int, str]:
             f"anchor id '{reserved}' is one the page itself uses (the source block, the settings menu, the "
             "contents panel, or a reference and its citation); give the heading or section another id"
         )
+    row_anchors = _row_anchors(report)
+    reserved_row = next((anchor for anchor in row_anchors if anchor in page_ids), None)
+    if reserved_row is not None:
+        raise ReportError(
+            f"row anchor '{reserved_row}' is one the page itself uses (the source block, the settings menu, "
+            "the contents panel, or a reference and its citation); give the row another anchor"
+        )
 
     slugs: dict[int, str] = {}
-    taken: set[str] = set(explicit) | page_ids
+    taken: set[str] = set(explicit) | page_ids | set(row_anchors)
     for block in anchored:
         explicit_anchor = _explicit_anchor(block)
         if explicit_anchor is not None:
