@@ -248,6 +248,13 @@ class Card(FrozenModel):
         "state is `badge`; the percentage denominator is that matrix's total cell count. When set, "
         "`value` and `of` are computed, so don't author them. Requires `badge`; not with `of_tables`.",
     )
+    of_column: NonBlank | None = Field(
+        default=None,
+        description="With `of_matrix`: count `badge` in this one column only (a column label the matrix "
+        "declares) and take the percentage of that column's cells, so a matrix whose columns are separate "
+        "dimensions reads per dimension. Omit it for a coverage grid, where every cell is the same kind of "
+        "thing and the share of the whole grid is what you want.",
+    )
     of_tables: list[str] | None = Field(
         default=None,
         description="Derive this card's value by counting `badge` across the tables with these `id`s, a "
@@ -271,6 +278,10 @@ class Card(FrozenModel):
     def _shape(self) -> "Card":
         if self.of_matrix is not None and self.of_tables is not None:
             raise ValueError("a derived card counts a matrix (`of_matrix`) OR tables (`of_tables`), not both")
+        if self.of_column is not None and self.of_matrix is None:
+            raise ValueError(
+                "`of_column` narrows an `of_matrix` count to one column, so it needs `of_matrix`"
+            )
         if self.derived:
             # Derived card: the count and percentage come from the source, so authoring them is a
             # contradiction. The badge names which state to count and supplies the card's chip/label/tone.

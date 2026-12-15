@@ -22,7 +22,7 @@ class Lowering:
     report: Report
     rich_context: RichContext
     anchors: dict[int, str]
-    matrix_tallies: Mapping[str, compute.DerivedTally]
+    matrix_tallies: Mapping[str, compute.MatrixTally]
     table_tallies: Mapping[str, compute.DerivedTally]
     section_titles: Mapping[str, str]
     block_paths: Mapping[int, str]

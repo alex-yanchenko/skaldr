@@ -33,6 +33,7 @@ PLAIN_TEXT_FIELDS = frozenset(
         "Card.badges",
         "Card.badge",
         "Card.of_matrix",
+        "Card.of_column",
         "Card.of_tables",
         "CardDelta.label",
         "Chart.title",

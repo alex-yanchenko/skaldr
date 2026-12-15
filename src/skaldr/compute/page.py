@@ -491,17 +491,37 @@ class DerivedTally(TypedDict):
     total: int  # the percentage denominator (a matrix's cells, or a table's rows)
 
 
-def matrix_tallies(report: Report) -> dict[str, DerivedTally]:
+class MatrixTally(DerivedTally):
+    columns: dict[str, DerivedTally]  # column label -> the same tally taken within that one column
+
+
+def matrix_tallies(report: Report) -> dict[str, MatrixTally]:
     """`matrix id -> {counts: {badge: n}, total: rows*columns}` for every id'd matrix — the derived
     source a `cards` item reads via `of_matrix`. The denominator is the full grid (blank cells count as
     uncovered), so a derived card's percentage is the share of the whole matrix in that state. A matrix
     with no id contributes nothing (only referenceable matrices are tallied)."""
-    tallies: dict[str, DerivedTally] = {}
+    tallies: dict[str, MatrixTally] = {}
     for matrix in iter_matrices(report.blocks):
         if matrix.id is None:
             continue
         counts: Counter[str] = Counter(cell.badge for cell in matrix.cells if cell.badge is not None)
-        tallies[matrix.id] = {"counts": dict(counts), "total": len(matrix.rows) * len(matrix.columns)}
+        tallies[matrix.id] = {
+            "counts": dict(counts),
+            "total": len(matrix.rows) * len(matrix.columns),
+            "columns": {
+                column: {
+                    "counts": dict(
+                        Counter(
+                            cell.badge
+                            for cell in matrix.cells
+                            if cell.col == column and cell.badge is not None
+                        )
+                    ),
+                    "total": len(matrix.rows),
+                }
+                for column in matrix.columns
+            },
+        }
     return tallies
 
 
@@ -527,12 +547,13 @@ class DerivedCardTally(NamedTuple):
 
 def derived_card_tally(
     card: Card,
-    matrix_tallies: Mapping[str, DerivedTally],
+    matrix_tallies: Mapping[str, MatrixTally],
     table_tallies: Mapping[str, DerivedTally],
 ) -> DerivedCardTally:
     badge = card.counted_badge
     if card.of_matrix:
-        tally = matrix_tallies[card.of_matrix]
+        matrix_tally = matrix_tallies[card.of_matrix]
+        tally = matrix_tally if card.of_column is None else matrix_tally["columns"][card.of_column]
         return DerivedCardTally(tally["counts"].get(badge, 0), tally["total"])
     tallies = [table_tallies[table_id] for table_id in card.of_tables or []]
     return DerivedCardTally(
