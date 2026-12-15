@@ -660,6 +660,16 @@ body{background-image:var(--page-wash); background-repeat:no-repeat}
 		& td.c.blank > span{background:repeating-linear-gradient(135deg, transparent 0 6px,
 			color-mix(in srgb, var(--line) 60%, transparent) 6px 7px); box-shadow:none}
 		& td.c .chip{background:var(--surface); color:var(--cf); margin-inline-end:6px}
+		/* a cell with an `href`: the link sits on the state (chip or text) and its ::after stretches over the
+		   whole cell; links the author put in the label sit above that layer and stay clickable alone. */
+		& td.c.linked{position:relative}
+		& td.c a{color:inherit}
+		& td.c a:not(.cell-link){position:relative; z-index:1}
+		& td.c a.cell-link{text-decoration:none}
+		& td.c a.cell-link::after{content:""; position:absolute; inset:0; border-radius:8px}
+		& td.c a.cell-link:hover::after{background:color-mix(in srgb, var(--cf, var(--ink)) 10%, transparent)}
+		& td.c a.cell-link:focus-visible{outline:none}
+		& td.c a.cell-link:focus-visible::after{outline:2px solid var(--info-fg); outline-offset:-2px}
 		& .c.slate{--cf:var(--neutral-fg); --cb:var(--neutral-bg)} & .c.blue{--cf:var(--info-fg); --cb:var(--info-bg)}
 		& .c.green{--cf:var(--success-fg); --cb:var(--success-bg)} & .c.amber{--cf:var(--warning-fg); --cb:var(--warning-bg)}
 		& .c.red{--cf:var(--danger-fg); --cb:var(--danger-bg)} & .c.violet{--cf:var(--accent-fg); --cb:var(--accent-bg)}

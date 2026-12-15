@@ -2846,6 +2846,21 @@
           "default": null,
           "description": "Short inline rich text shown in the cell (links, bold, code). With `badge` it is shown after the badge's label; with `tone` it is the cell text; on its own it is plain text on an untinted cell.",
           "title": "Label"
+        },
+        "href": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Make the whole cell a link: an http:// or https:// URL, or `#anchor` for a heading, section or table row on this page (a row's `anchor`). The link sits on the badge name, or on the text when no badge name is shown; links inside `label` stay separately clickable.",
+          "title": "Href"
         }
       },
       "required": [

@@ -73,6 +73,7 @@ PLAIN_TEXT_FIELDS = frozenset(
         "MatrixCell.row",
         "MatrixCell.col",
         "MatrixCell.badge",
+        "MatrixCell.href",
         "Meta.title",
         "Meta.subtitle",
         "Meta.date",

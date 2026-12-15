@@ -311,6 +311,42 @@ def validate_rich_text_fields(report: Report, context: RichContext) -> None:
             parse_rich(text, context)
         except ReportError as error:
             raise ReportError(f"{'.'.join(path)}: {error}") from error
+    _validate_matrix_cell_hrefs(report, context)
+
+
+def _validate_matrix_cell_hrefs(report: Report, context: RichContext) -> None:
+    for path, block in report.located_blocks:
+        if not isinstance(block, Matrix):
+            continue
+        for index, cell in enumerate(block.cells):
+            if cell.href is not None:
+                problem = _matrix_cell_href_problem(cell, report.badges, context)
+                if problem is not None:
+                    raise ReportError(f"{path}.cells.{index}.href: {problem}")
+
+
+def _matrix_cell_href_problem(
+    cell: MatrixCell, badges: Mapping[str, Badge], context: RichContext
+) -> str | None:
+    name = f"matrix cell ('{cell.row}', '{cell.col}')"
+    href = cell.href or ""
+    if (
+        href.startswith("#")
+        and context.anchor_ids is not None
+        and href.removeprefix("#") not in context.anchor_ids
+    ):
+        return f"{name} links to unknown anchor '{href}': no heading, section or table row has that id"
+    display = matrix_cell_display(cell, badges, context)
+    if not display.text.strip():
+        return f"{name} has an `href` but shows no text, so there is nothing to click"
+    carries_the_link = display.state is None
+    if carries_the_link and display.text_is_markup and holds_a_link(parse_rich(display.text, context)):
+        return (
+            f"{name} links its text with `href`, but that text holds a link of its own and links cannot "
+            "nest; remove the link from the `label`, give the `badge` a name that differs from the label "
+            "so the badge name carries the link, or drop the `href`"
+        )
+    return None
 
 
 def url_host(url: str) -> str:

@@ -5,7 +5,7 @@ from typing import Final, assert_never
 from skaldr import compute, models
 from skaldr.export.inline import bold, italic, label_text, plain
 from skaldr.export.lower.context import Lowering, joined_by_breaks, plain_cells, spaced, with_bold_label
-from skaldr.export.runs import CheckMark, ExportRich, IndicatorMark, SwimlaneMark
+from skaldr.export.runs import CheckMark, ExportRich, IndicatorMark, SectionLink, SwimlaneMark
 from skaldr.export.tree import (
     ListNode,
     Node,
@@ -17,7 +17,7 @@ from skaldr.export.tree import (
     ToneName,
 )
 from skaldr.models import ToneLiteral
-from skaldr.richtext import Link, Plain
+from skaldr.richtext import Link, Plain, Rich
 
 EMPTY_GROUP_LABEL: Final = "none"
 
@@ -216,8 +216,16 @@ def _matrix_cell(cell: models.MatrixCell | None, lowering: Lowering) -> TableCel
     tone = models.BADGE_COLOR_TONE[display.tone] if display.tone else None
     text = lowering.rich(display.text) if display.text_is_markup else plain(display.text)
     if display.state is None:
-        return TableCell(text, tone)
-    return TableCell((*bold(display.state), Plain(" · "), *text), tone)
+        return TableCell(_jumping_to(cell.href, text), tone)
+    return TableCell((*_jumping_to(cell.href, bold(display.state)), Plain(" · "), *text), tone)
+
+
+def _jumping_to(href: str | None, runs: Rich) -> ExportRich:
+    if href is None:
+        return runs
+    if href.startswith("#"):
+        return (SectionLink(runs, href.removeprefix("#")),)
+    return (Link(runs, href),)
 
 
 def lower_matrix(block: models.Matrix, lowering: Lowering) -> list[Node]:
