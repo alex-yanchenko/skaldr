@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.5.0](https://github.com/alex-yanchenko/skaldr/compare/v4.4.0...v4.5.0) (2026-12-16)
+
+
+### Features
+
+* **matrix:** link cells to their proof and take a card's share within one column ([#269](https://github.com/alex-yanchenko/skaldr/issues/269)) ([8f9647e](https://github.com/alex-yanchenko/skaldr/commit/8f9647ee5a3fe62c18bb31d2fc3e5447d99a33e0))
+
 ## [4.4.0](https://github.com/alex-yanchenko/skaldr/compare/v4.3.1...v4.4.0) (2026-12-08)
 
 
