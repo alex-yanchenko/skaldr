@@ -24,6 +24,7 @@ from skaldr.richtext import (
     StyleName,
     TextRunWriter,
     Tinted,
+    holds_a_link,
     parse_rich,
     write_runs,
 )
@@ -1020,3 +1021,30 @@ def test_write_runs_hands_every_run_to_its_writer_method_in_order() -> None:
         "<math:x_i> <date:d|2026-10-01|2026-10-02> <person:p|ada|None> <issue:i|ABC-1|None> "
         "<document:o|plan|st2>"
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "holds"),
+    [
+        pytest.param("plain words", False, id="plain"),
+        pytest.param("**bold** and `code`", False, id="styled-without-a-link"),
+        pytest.param("[a](https://example.test)", True, id="web-link"),
+        pytest.param("**[a](https://example.test)**", True, id="link-inside-bold"),
+        pytest.param("[a](#method)", True, id="same-page-link"),
+        pytest.param("see [^sop]", True, id="citation-renders-as-a-link"),
+        pytest.param("[o](doc:plan#st2)", True, id="document-link"),
+        pytest.param("[ada](user:ada)", False, id="person-mention-is-not-a-link"),
+        pytest.param("[the day](date:2026-05-01)", False, id="date-mention-is-not-a-link"),
+    ],
+)
+def test_rich_text_holds_a_link_only_where_it_renders_an_anchor(text: str, holds: bool) -> None:
+    assert holds_a_link(parse_rich(text, FULL_CONTEXT)) is holds
+
+
+def test_an_issue_link_holds_a_link_only_when_the_site_is_known() -> None:
+    with_site = RichContext(jira_site="example.atlassian.net")
+
+    assert (
+        holds_a_link(parse_rich("[T-1](jira:ABC-1)", with_site)),
+        holds_a_link(parse_rich("[T-1](jira:ABC-1)", RichContext())),
+    ) == (True, False)

@@ -1,17 +1,28 @@
-from typing import Literal
+import re
+from typing import Final, Literal
 
-from pydantic import Field, StrictBool, model_validator
+from pydantic import Field, StrictBool, field_validator, model_validator
 
 from skaldr.frozen_model import FrozenModel
 from skaldr.models.base import BlockBase
 from skaldr.models.primitives import (
     REFERENCE_KEY_PATTERN,
+    WEB_URL_SCHEMES,
+    WEB_URL_WORDING,
     BadgeColor,
     Count,
     NonBlank,
     NonBlankRichText,
     RichText,
     Tone,
+    require_web_url,
+)
+
+_ANCHOR_PREFIX: Final = "#"
+_HREF_SUBJECT: Final = "matrix cell `href`"
+_HREF_MUST_BE: Final = (
+    f"{_HREF_SUBJECT} must be {WEB_URL_WORDING}, or a `#anchor` on this page naming a heading, section or "
+    "table row (a `#` followed by the id, no spaces)"
 )
 
 
@@ -85,11 +96,33 @@ class MatrixCell(FrozenModel):
         "a palette name (slate, blue, green, amber, red, violet, teal, sky) or a semantic name "
         "(neutral, info, success, warning, danger, accent). Use this OR `badge`, not both.",
     )
-    label: NonBlank | None = Field(
+    label: NonBlankRichText | None = Field(
         default=None,
-        description="Short text shown in the cell. With `badge` it is shown after the badge's label; with "
-        "`tone` it is the cell text; on its own it is plain text on an untinted cell.",
+        description="Short inline rich text shown in the cell (links, bold, code). With `badge` it is "
+        "shown after the badge's label; with `tone` it is the cell text; on its own it is plain text on "
+        "an untinted cell.",
     )
+
+    href: NonBlank | None = Field(
+        default=None,
+        description="Make the whole cell a link: an http:// or https:// URL, or `#anchor` for a heading, "
+        "section or table row on this page (a row's `anchor`). The link sits on the badge name, or on the "
+        "text when no badge name is shown; links inside `label` stay separately clickable.",
+    )
+
+    @field_validator("href")
+    @classmethod
+    def _web_url_or_same_page_anchor(cls, href: str | None) -> str | None:
+        if href is None:
+            return href
+        if href.startswith(_ANCHOR_PREFIX):
+            if not re.fullmatch(rf"{re.escape(_ANCHOR_PREFIX)}\S+", href):
+                raise ValueError(_HREF_MUST_BE)
+            return href
+        if not href.startswith(WEB_URL_SCHEMES):
+            raise ValueError(_HREF_MUST_BE)
+        require_web_url(href, _HREF_SUBJECT)
+        return href
 
     @model_validator(mode="after")
     def _shape(self) -> "MatrixCell":
@@ -98,6 +131,11 @@ class MatrixCell(FrozenModel):
         if self.badge is None and self.tone is None and self.label is None:
             raise ValueError(
                 "a matrix cell needs a `badge`, a `tone`, or a `label` (omit it for a blank cell)"
+            )
+        if self.href is not None and self.badge is None and self.label is None:
+            raise ValueError(
+                f"matrix cell ('{self.row}', '{self.col}') has an `href` but shows no text, so there is "
+                "nothing to click; add a `label` or a `badge`"
             )
         return self
 

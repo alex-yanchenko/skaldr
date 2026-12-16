@@ -5,7 +5,7 @@ from skaldr.export.lower.context import spaced
 from skaldr.export.runs import Break, CheckMark, SwimlaneMark
 from skaldr.export.tree import Paragraph, TableCell, TableNode, TableRow
 from skaldr.models import SwimlaneStepState
-from skaldr.richtext import Link, Plain
+from skaldr.richtext import Link, Plain, Styled
 from tests.factories import API_BADGES, HAVE_BADGE, MATRIX_OF_EVERY_CELL_SHAPE, lowered
 from tests.factories.export_factory import API_LEGEND, cell_texts_of
 
@@ -115,6 +115,38 @@ def test_a_matrix_cell_with_a_badge_and_a_label_leads_with_the_badge_name() -> N
                         TableCell((*bold("Have"), Plain(" · "), Plain("runbook v2")), "success"),
                         TableCell((Plain("none yet"),), "danger"),
                         TableCell((Plain("n/a"),)),
+                    )
+                ),
+            ),
+            header_column=True,
+        ),
+    )
+
+
+def test_a_matrix_label_link_survives_lowering_beside_the_badge_name() -> None:
+    matrix = {
+        "type": "matrix",
+        "rows": ["r1"],
+        "columns": ["c1", "c2"],
+        "cells": [
+            {"row": "r1", "col": "c1", "badge": "API", "label": "[docs](https://example.test/docs)"},
+            {"row": "r1", "col": "c2", "tone": "red", "label": "**no**"},
+        ],
+    }
+
+    assert lowered([matrix], badges=API_BADGES) == (
+        API_LEGEND,
+        TableNode(
+            (TableCell(()), *cell_texts_of("c1", "c2")),
+            (
+                TableRow(
+                    (
+                        TableCell((Plain("r1"),)),
+                        TableCell(
+                            (*bold("api"), Plain(" · "), Link((Plain("docs"),), "https://example.test/docs")),
+                            "info",
+                        ),
+                        TableCell((Styled("bold", (Plain("no"),)),), "danger"),
                     )
                 ),
             ),

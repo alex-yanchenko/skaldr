@@ -410,6 +410,21 @@
           "description": "Derive this card's value by counting the cells in the matrix with this `id` whose state is `badge`; the percentage denominator is that matrix's total cell count. When set, `value` and `of` are computed, so don't author them. Requires `badge`; not with `of_tables`.",
           "title": "Of Matrix"
         },
+        "of_column": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "With `of_matrix`: count `badge` in this one column only (a column label the matrix declares) and take the percentage of that column's cells, so a matrix whose columns are separate dimensions reads per dimension. Omit it for a coverage grid, where every cell is the same kind of thing and the share of the whole grid is what you want.",
+          "title": "Of Column"
+        },
         "of_tables": {
           "anyOf": [
             {
@@ -2844,8 +2859,23 @@
             }
           ],
           "default": null,
-          "description": "Short text shown in the cell. With `badge` it is shown after the badge's label; with `tone` it is the cell text; on its own it is plain text on an untinted cell.",
+          "description": "Short inline rich text shown in the cell (links, bold, code). With `badge` it is shown after the badge's label; with `tone` it is the cell text; on its own it is plain text on an untinted cell.",
           "title": "Label"
+        },
+        "href": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Make the whole cell a link: an http:// or https:// URL, or `#anchor` for a heading, section or table row on this page (a row's `anchor`). The link sits on the badge name, or on the text when no badge name is shown; links inside `label` stay separately clickable.",
+          "title": "Href"
         }
       },
       "required": [

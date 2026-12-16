@@ -138,12 +138,24 @@ class Report(FrozenModel):
             if isinstance(block, Matrix) and block.id is not None
         ]
         _refuse_repeats(placed, "matrix id(s)", "matrix ids must be unique")
-        matrix_ids = {matrix_id for _, matrix_id in placed}
+        columns_by_id = {
+            block.id: block.columns
+            for _, block in self.located_blocks
+            if isinstance(block, Matrix) and block.id is not None
+        }
         for path, card in self._located_cards():
-            if card.of_matrix is not None and card.of_matrix not in matrix_ids:
+            if card.of_matrix is None:
+                continue
+            if card.of_matrix not in columns_by_id:
                 raise ValueError(
                     f"card of_matrix names '{card.of_matrix}', which is not the id of any matrix, at "
                     f"{path}.of_matrix"
+                )
+            columns = columns_by_id[card.of_matrix]
+            if card.of_column is not None and card.of_column not in columns:
+                raise ValueError(
+                    f"card of_column names '{card.of_column}', which is not a column of matrix "
+                    f"'{card.of_matrix}' (its columns: {columns}), at {path}.of_column"
                 )
         return self
 
@@ -220,14 +232,22 @@ class Report(FrozenModel):
 
     @model_validator(mode="after")
     def _validate_anchor_ids_unique(self) -> "Report":
+        explicit_ids = [
+            (f"{path}.id", block.id)
+            for path, block in self.located_blocks
+            if isinstance(block, Heading | Section) and block.id is not None
+        ]
+        _refuse_repeats(explicit_ids, "heading/section id(s)", "heading and section ids must be unique")
+        row_anchors = [
+            (f"{path}.{loc}", anchor)
+            for path, block in self.located_blocks
+            if isinstance(block, Table)
+            for loc, anchor in block.located_row_anchors()
+        ]
         _refuse_repeats(
-            [
-                (f"{path}.id", block.id)
-                for path, block in self.located_blocks
-                if isinstance(block, Heading | Section) and block.id is not None
-            ],
-            "heading/section id(s)",
-            "heading and section ids must be unique",
+            [*explicit_ids, *row_anchors],
+            "anchor id(s)",
+            "heading, section and row anchors share one namespace, so each must be unique",
         )
         return self
 

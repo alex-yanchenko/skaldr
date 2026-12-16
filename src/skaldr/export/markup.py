@@ -426,7 +426,10 @@ class CommonMarkRuns(MarkupRuns, ABC):
 
 
 def pipe_table_lines(
-    table: TableNode, writer: CommonMarkRuns, block_cell: BlockCellWriter | None = None
+    table: TableNode,
+    writer: CommonMarkRuns,
+    block_cell: BlockCellWriter | None = None,
+    row_marker: Callable[[str], str] | None = None,
 ) -> list[str]:
     def cell_markup(cell: TableCell, tones: Sequence[ToneName]) -> str:
         if cell.blocks and block_cell is not None:
@@ -443,5 +446,8 @@ def pipe_table_lines(
             cell_markup(cell, _tones_a_cell_shows(table, row, index, cell))
             for index, cell in enumerate(row.cells)
         ]
-        lines.append(_pipe_table_row(_padded(body_cell_texts(table, row, written), width)))
+        cells = body_cell_texts(table, row, written)
+        if row.anchor is not None and row_marker is not None and cells:
+            cells[0] = row_marker(row.anchor) + cells[0]
+        lines.append(_pipe_table_row(_padded(cells, width)))
     return lines

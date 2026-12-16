@@ -5,7 +5,7 @@ from typing import Final, assert_never
 from skaldr import compute, models
 from skaldr.export.inline import bold, italic, label_text, plain
 from skaldr.export.lower.context import Lowering, joined_by_breaks, plain_cells, spaced, with_bold_label
-from skaldr.export.runs import CheckMark, ExportRich, IndicatorMark, SwimlaneMark
+from skaldr.export.runs import CheckMark, ExportRich, IndicatorMark, SectionLink, SwimlaneMark
 from skaldr.export.tree import (
     ListNode,
     Node,
@@ -17,7 +17,7 @@ from skaldr.export.tree import (
     ToneName,
 )
 from skaldr.models import ToneLiteral
-from skaldr.richtext import Link, Plain
+from skaldr.richtext import Link, Plain, Rich
 
 EMPTY_GROUP_LABEL: Final = "none"
 
@@ -107,9 +107,8 @@ def _body_cell(block: models.Table, column: models.Column, row: models.Row, lowe
 
 def _table_row(block: models.Table, row: models.Row, lowering: Lowering) -> TableRow:
     row_cells = tuple(_body_cell(block, column, row, lowering) for column in block.cell_columns)
-    if row.tone:
-        return TableRow(row_cells, row.tone)
-    return TableRow(row_cells, tint=_badge_tint(block, row, lowering))
+    tint = None if row.tone else _badge_tint(block, row, lowering)
+    return TableRow(row_cells, row.tone, tint=tint, anchor=row.anchor)
 
 
 def _table_body(block: models.Table, lowering: Lowering) -> list[TableRow]:
@@ -212,11 +211,20 @@ def lower_comparison(block: models.Comparison, lowering: Lowering) -> list[Node]
 def _matrix_cell(cell: models.MatrixCell | None, lowering: Lowering) -> TableCell:
     if cell is None:
         return TableCell(())
-    display = compute.matrix_cell_display(cell, lowering.report.badges)
+    display = compute.matrix_cell_display(cell, lowering.report.badges, lowering.rich_context)
     tone = models.BADGE_COLOR_TONE[display.tone] if display.tone else None
+    text = lowering.rich(display.text) if display.text_is_markup else plain(display.text)
     if display.state is None:
-        return TableCell(plain(display.text), tone)
-    return TableCell((*bold(display.state), Plain(" · "), *plain(display.text)), tone)
+        return TableCell(_jumping_to(cell.href, text), tone)
+    return TableCell((*_jumping_to(cell.href, bold(display.state)), Plain(" · "), *text), tone)
+
+
+def _jumping_to(href: str | None, runs: Rich) -> ExportRich:
+    if href is None:
+        return runs
+    if href.startswith("#"):
+        return (SectionLink(runs, href.removeprefix("#")),)
+    return (Link(runs, href),)
 
 
 def lower_matrix(block: models.Matrix, lowering: Lowering) -> list[Node]:

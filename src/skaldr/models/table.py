@@ -1,9 +1,10 @@
 import math
+import re
 from collections.abc import Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import Any, Literal, TypeGuard, assert_never, cast, get_args
+from typing import Any, Final, Literal, TypeGuard, assert_never, cast, get_args
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_core import PydanticCustomError
@@ -34,6 +35,7 @@ _RECONCILIATION_ERROR_TYPE = "reconciliation"
 RowTone = Literal["muted", "danger"]
 # Row-dict keys with a reserved meaning (not column values). A column may not use one as its key.
 _ROW_RESERVED_KEYS = frozenset({"subrows", "tone"})
+_ROW_ANCHOR_KEY: Final = "anchor"
 
 
 def _mapped_rows(rows: object) -> list[MappedRow]:
@@ -118,6 +120,7 @@ class Row:
     indicators: Mapping[str, ToneLiteral | None] = field(default_factory=dict[str, "ToneLiteral | None"])
     tone: RowTone | None = None
     subrows: tuple[Subrow, ...] = ()
+    anchor: str | None = None
 
     def first_badge(self, key: str) -> str | None:
         return next(iter(self.badges[key]), None)
@@ -213,9 +216,25 @@ def _subrows(raw_subrows: object, loc: str) -> tuple[Subrow, ...]:
     )
 
 
+def _row_anchor(row: MappedRow, keys: AbstractSet[str], loc: str) -> str | None:
+    if _ROW_ANCHOR_KEY in keys or _ROW_ANCHOR_KEY not in row:
+        return None
+    anchor = row[_ROW_ANCHOR_KEY]
+    if not isinstance(anchor, str):
+        raise ValueError(f"{loc}.{_ROW_ANCHOR_KEY}: a row anchor must be a string")
+    if not re.fullmatch(REFERENCE_KEY_PATTERN, anchor):
+        raise ValueError(
+            f"{loc}.{_ROW_ANCHOR_KEY}: a row anchor may hold only ASCII letters, digits, _ and -, "
+            f"and must not be empty (got {anchor!r})"
+        )
+    return anchor
+
+
 def _parsed_row(row: MappedRow, columns: Sequence[Column], loc: str) -> Row:
     keys = {column.key for column in columns}
-    present = set(row) - _ROW_RESERVED_KEYS
+    anchor = _row_anchor(row, keys, loc)
+    reserved = _ROW_RESERVED_KEYS if _ROW_ANCHOR_KEY in keys else _ROW_RESERVED_KEYS | {_ROW_ANCHOR_KEY}
+    present = set(row) - reserved
     missing = keys - present
     extra = present - keys
     if missing:
@@ -240,7 +259,7 @@ def _parsed_row(row: MappedRow, columns: Sequence[Column], loc: str) -> Row:
                 texts[column.key] = _string_cell(value, column.kind, cell_loc)
             case _:
                 assert_never(column.kind)
-    return Row(texts, numbers, badges, indicators, tone, _subrows(row.get("subrows"), loc))
+    return Row(texts, numbers, badges, indicators, tone, _subrows(row.get("subrows"), loc), anchor=anchor)
 
 
 def _parsed_rows(rows: Sequence[MappedRow], columns: Sequence[Column], loc: str) -> tuple[Row, ...]:
@@ -478,6 +497,13 @@ class Table(BlockBase):
                 for row_index, row in enumerate(_mapped_rows(group.rows))
             ]
         return [(f"rows.{index}", row) for index, row in enumerate(_mapped_rows(self.rows or []))]
+
+    def located_row_anchors(self) -> list[tuple[str, str]]:
+        return [
+            (f"{loc}.{_ROW_ANCHOR_KEY}", row.anchor)
+            for (loc, _), row in zip(self.located_rows(), self.body_rows, strict=True)
+            if row.anchor is not None
+        ]
 
     @cached_property
     def row_groups(self) -> tuple[RowGroup, ...] | None:

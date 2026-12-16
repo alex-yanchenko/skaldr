@@ -244,7 +244,6 @@ def html_environment() -> Environment:
         reconcile_line=compute.reconcile_line,
         table_rollup=compute.table_rollup,
         matrix_grid=compute.matrix_grid,
-        matrix_cell_display=compute.matrix_cell_display,
         swimlane_layout=compute.swimlane_layout,
         url_host=compute.url_host,
         media_kind_labels=MEDIA_KIND_LABELS,
@@ -297,20 +296,18 @@ def _render(
         return strips[id(owner)]
 
     ref_numbers = compute.reference_numbers(report)
-    anchor_ids = frozenset(slugs.values())
+    anchor_ids = compute.valid_anchor_ids(report, slugs)
     people = report.meta.people
     jira_site = report.meta.jira_site
     part_anchors = compute.part_anchors(report, slugs)
-    compute.validate_rich_text_fields(
-        report,
-        RichContext(
-            reference_numbers=ref_numbers,
-            anchor_ids=anchor_ids,
-            people=people,
-            jira_site=jira_site,
-            part_anchors=part_anchors,
-        ),
+    rich_context = RichContext(
+        reference_numbers=ref_numbers,
+        anchor_ids=anchor_ids,
+        people=people,
+        jira_site=jira_site,
+        part_anchors=part_anchors,
     )
+    compute.validate_rich_text_and_matrix_cell_hrefs(report, rich_context)
     # Templates render top-to-bottom, so this set fills with each `[^key]` as prose renders; the
     # trailing references list reads it to give a cited key a backlink and skip one never cited.
     cited_references: set[str] = set()
@@ -325,6 +322,7 @@ def _render(
 
     globals_ = cast("dict[str, Any]", env.globals)
     globals_["badges"] = report.badges
+    globals_["matrix_cell_display"] = partial(compute.matrix_cell_display, context=rich_context)
     globals_["anchor_id"] = anchor_id
     globals_["strip_of"] = strip_of
     highlight_budget = HighlightBudget()
@@ -474,7 +472,7 @@ def _meta_blank_locations(report: Report) -> Iterator[tuple[str, str]]:
 def _rich_blank_locations(report: Report) -> Iterator[tuple[str, str]]:
     slugs = compute.anchor_slugs(report)
     ref_numbers = compute.reference_numbers(report)
-    anchor_ids = frozenset(slugs.values())
+    anchor_ids = compute.valid_anchor_ids(report, slugs)
     part_anchors = compute.part_anchors(report, slugs)
     for path, text in compute.rich_text_strings(report):
         names: set[str] = set()

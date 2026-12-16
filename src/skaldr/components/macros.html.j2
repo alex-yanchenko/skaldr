@@ -48,7 +48,7 @@
    can be a list; the row's tint takes the first key's tone. A blank cell leaves the row untinted. #}
 {% set tinttone = none %}
 {% if b.tint_by and not rtone %}{% set tk = b.row_tint_key(row) %}{% if tk %}{% set tinttone = badges[tk].tone %}{% endif %}{% endif %}
-<tr class="row{% if rtone %} {{ rtone }}{% endif %}{% if tinttone %} tint {{ tinttone }}{% endif %}">
+<tr{% if row.anchor %} id="{{ row.anchor }}"{% endif %} class="row{% if rtone %} {{ rtone }}{% endif %}{% if tinttone %} tint {{ tinttone }}{% endif %}">
 {% for c in cell_cols %}
 {% if c.key == title_key %}
 <td class="title">{{ rich_cell(row.texts[c.key]) }}
@@ -203,7 +203,7 @@
 <div class="mx-wrap"><table class="mx">
 <thead><tr><th></th>{% for col in b.columns %}<th>{{ col }}</th>{% endfor %}</tr></thead>
 <tbody>
-{% for row in b.rows %}{% set rowcells = grid[loop.index0] %}<tr><th>{{ row }}</th>{% for cell in rowcells %}{% if cell is none %}<td class="c blank"><span></span></td>{% else %}{% set tone, text, state = matrix_cell_display(cell, badges) %}<td class="c{% if tone %} {{ tone }}{% endif %}"><span>{% if state is not none %}<span class="chip">{{ state }}</span> {% endif %}{{ text }}</span></td>{% endif %}{% endfor %}</tr>
+{% for row in b.rows %}{% set rowcells = grid[loop.index0] %}<tr><th>{{ row }}</th>{% for cell in rowcells %}{% if cell is none %}<td class="c blank"><span></span></td>{% else %}{% set tone, text, state, text_is_markup = matrix_cell_display(cell, badges) %}{% set shown %}{% if text_is_markup %}{{ text | richtext }}{% else %}{{ text }}{% endif %}{% endset %}<td class="c{% if tone %} {{ tone }}{% endif %}{% if cell.href %} linked{% endif %}"><span>{% if state is not none %}{% if cell.href %}<a class="cell-link" href="{{ cell.href }}"><span class="chip">{{ state }}</span></a>{% else %}<span class="chip">{{ state }}</span>{% endif %} {{ shown }}{% elif cell.href %}<a class="cell-link" href="{{ cell.href }}">{{ shown }}</a>{% else %}{{ shown }}{% endif %}</span></td>{% endif %}{% endfor %}</tr>
 {% endfor %}
 </tbody>
 </table></div>

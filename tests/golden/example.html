@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="skaldr-render" content="{&#34;embed&#34;:false,&#34;live&#34;:null,&#34;source&#34;:false,&#34;version&#34;:&#34;4.2.0&#34;}">
+<meta name="skaldr-render" content="{&#34;embed&#34;:false,&#34;live&#34;:null,&#34;source&#34;:false,&#34;version&#34;:&#34;4.4.0&#34;}">
 <!-- Hardening: default-src 'none' blocks every external load and scripted network request
      (fetch/XHR/beacon/img/websocket); the script hashes admit only skaldr's own inline scripts,
      so an injected inline script won't run. (Top-level navigation isn't constrainable by CSP.) The
@@ -579,6 +579,10 @@ body{background-image:var(--page-wash); background-repeat:no-repeat}
 		& tbody tr.row.tint.violet{--tb:var(--accent-bg); --tbar:var(--accent-fg)}
 		& tbody tr.row.tint.teal{--tb:var(--teal-bg); --tbar:var(--teal-fg)}
 		& tbody tr.row.tint.sky{--tb:var(--sky-bg); --tbar:var(--sky-fg)}
+		/* an anchored row (row key `anchor`) lands under the sticky header and is lit while it is the target;
+		   placed after the tint and tone rules so the highlight wins over them. */
+		& tbody tr.row{scroll-margin-top:var(--hdr-h)}
+		& tbody tr.row:target > td{background-color:var(--accent-bg)}
 		& col.tint{background:color-mix(in srgb, var(--tb) 50%, transparent)}
 		& col.tint.neutral{--tb:var(--neutral-bg)} & col.tint.info{--tb:var(--info-bg)}
 		& col.tint.success{--tb:var(--success-bg)} & col.tint.warning{--tb:var(--warning-bg)}
@@ -674,6 +678,16 @@ body{background-image:var(--page-wash); background-repeat:no-repeat}
 		& td.c.blank > span{background:repeating-linear-gradient(135deg, transparent 0 6px,
 			color-mix(in srgb, var(--line) 60%, transparent) 6px 7px); box-shadow:none}
 		& td.c .chip{background:var(--surface); color:var(--cf); margin-inline-end:6px}
+		/* a cell with an `href`: the link sits on the state (chip or text) and its ::after stretches over the
+		   whole cell; links the author put in the label sit above that layer and stay clickable alone. */
+		& td.c.linked{position:relative}
+		& td.c a{color:inherit}
+		& td.c a:not(.cell-link){position:relative; z-index:1}
+		& td.c a.cell-link .chip{text-decoration:underline; text-underline-offset:2px}
+		& td.c a.cell-link::after{content:""; position:absolute; inset:0; border-radius:8px}
+		& td.c a.cell-link:hover::after{background:color-mix(in srgb, var(--cf, var(--ink)) 10%, transparent)}
+		& td.c a.cell-link:focus-visible{outline:none}
+		& td.c a.cell-link:focus-visible::after{outline:2px solid var(--info-fg); outline-offset:-2px}
 		& .c.slate{--cf:var(--neutral-fg); --cb:var(--neutral-bg)} & .c.blue{--cf:var(--info-fg); --cb:var(--info-bg)}
 		& .c.green{--cf:var(--success-fg); --cb:var(--success-bg)} & .c.amber{--cf:var(--warning-fg); --cb:var(--warning-bg)}
 		& .c.red{--cf:var(--danger-fg); --cb:var(--danger-bg)} & .c.violet{--cf:var(--accent-fg); --cb:var(--accent-bg)}

@@ -228,6 +228,54 @@ def test_a_matrix_cell_whose_badge_adds_no_name_shows_its_text_without_a_chip() 
     ) in html
 
 
+def test_a_matrix_label_is_inline_rich_text_with_working_links() -> None:
+    block = {
+        "type": "matrix",
+        "rows": ["r"],
+        "columns": ["linked", "toned", "plain"],
+        "cells": [
+            {"row": "r", "col": "linked", "badge": "HAVE", "label": "[runbook](https://example.test/proof)"},
+            {"row": "r", "col": "toned", "tone": "blue", "label": "**R**"},
+            {"row": "r", "col": "plain", "label": "a*b"},
+        ],
+    }
+
+    html = render_html(parse_report(make_report(blocks=[block], badges=HAVE_BADGE)))
+
+    assert (
+        '<td class="c green"><span><span class="chip">Have</span> '
+        '<a href="https://example.test/proof">runbook</a></span></td>'
+        '<td class="c blue"><span><strong>R</strong></span></td>'
+        '<td class="c"><span>a*b</span></td>'
+    ) in html
+
+
+def test_a_matrix_label_that_repeats_the_badge_name_in_bold_is_shown_once_without_a_chip() -> None:
+    block = {
+        "type": "matrix",
+        "rows": ["r"],
+        "columns": ["c"],
+        "cells": [{"row": "r", "col": "c", "badge": "HAVE", "label": "**Have**"}],
+    }
+
+    html = render_html(parse_report(make_report(blocks=[block], badges=HAVE_BADGE)))
+
+    assert '<td class="c green"><span>Have</span></td>' in html
+
+
+def test_a_matrix_label_that_repeats_the_badge_name_as_a_link_keeps_the_link_and_drops_the_chip() -> None:
+    block = {
+        "type": "matrix",
+        "rows": ["r"],
+        "columns": ["c"],
+        "cells": [{"row": "r", "col": "c", "badge": "HAVE", "label": "[Have](https://example.test/proof)"}],
+    }
+
+    html = render_html(parse_report(make_report(blocks=[block], badges=HAVE_BADGE)))
+
+    assert '<td class="c green"><span><a href="https://example.test/proof">Have</a></span></td>' in html
+
+
 def test_matrix_tone_only_cell_fills_without_text() -> None:
     """A cell with a one-off `tone` and no `label` is a pure colour swatch — the fill, an empty span."""
     block = {

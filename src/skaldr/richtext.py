@@ -361,6 +361,27 @@ def write_runs(runs: Rich, writer: RunWriter[WrittenRun]) -> WrittenRun:
     return writer.concat([write_run(run, writer) for run in runs])
 
 
+def holds_a_link(runs: Rich) -> bool:
+    for run in runs:
+        match run:
+            case Link() | AnchorLink() | DocumentLink() | Citation():
+                return True
+            case IssueLink():
+                if run.url is not None or holds_a_link(run.label):
+                    return True
+            case DateMention() | PersonMention():
+                if holds_a_link(run.label):
+                    return True
+            case Styled() | Tinted():
+                if holds_a_link(run.runs):
+                    return True
+            case Plain() | Code() | Placeholder() | ScriptText() | InlineMath():
+                pass
+            case _:
+                assert_never(run)
+    return False
+
+
 class VisibleText(TextRunWriter):
     def text(self, text: str, /) -> str:
         return text

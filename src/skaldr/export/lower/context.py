@@ -22,7 +22,7 @@ class Lowering:
     report: Report
     rich_context: RichContext
     anchors: dict[int, str]
-    matrix_tallies: Mapping[str, compute.DerivedTally]
+    matrix_tallies: Mapping[str, compute.MatrixTally]
     table_tallies: Mapping[str, compute.DerivedTally]
     section_titles: Mapping[str, str]
     block_paths: Mapping[int, str]
@@ -77,12 +77,12 @@ def lowering_for(report: Report) -> Lowering:
     rich_context = RichContext(
         reference_numbers=compute.reference_numbers(report),
         reference_urls={item.key: item.url for item in iter_reference_items(report.blocks)},
-        anchor_ids=frozenset(anchors.values()),
+        anchor_ids=compute.valid_anchor_ids(report, anchors),
         people=report.meta.people,
         jira_site=report.meta.jira_site,
         part_anchors=compute.part_anchors(report, anchors),
     )
-    compute.validate_rich_text_fields(report, rich_context)
+    compute.validate_rich_text_and_matrix_cell_hrefs(report, rich_context)
     return Lowering(
         report=report,
         rich_context=rich_context,

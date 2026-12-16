@@ -23,6 +23,7 @@ from skaldr.compute.page import (
     FactValueKind,
     LinkCard,
     MatrixCellDisplay,
+    MatrixTally,
     Provenance,
     RollupBucket,
     SectionFact,
@@ -52,6 +53,9 @@ from skaldr.compute.page import (
     toc_entries,
     url_host,
     used_badges,
+    valid_anchor_ids,
+    validate_matrix_cell_hrefs,
+    validate_rich_text_and_matrix_cell_hrefs,
     validate_rich_text_fields,
 )
 from skaldr.compute.requests import (
@@ -125,6 +129,7 @@ __all__ = [
     "FactValueKind",
     "LinkCard",
     "MatrixCellDisplay",
+    "MatrixTally",
     "Provenance",
     "RecordedBody",
     "ResponseCaption",
@@ -197,6 +202,9 @@ __all__ = [
     "toc_entries",
     "url_host",
     "used_badges",
+    "valid_anchor_ids",
+    "validate_matrix_cell_hrefs",
+    "validate_rich_text_and_matrix_cell_hrefs",
     "validate_rich_text_fields",
     "variable_parts",
 ]
