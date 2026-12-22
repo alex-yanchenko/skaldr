@@ -462,6 +462,14 @@ def pct(value: float, of: float) -> str:
     return f"{ratio:.1f}%"
 
 
+def share_of(value: float, of: float) -> str:
+    return f"of {fmt(of)} · {pct(value, of)}"
+
+
+def count_out_of(value: float, of: float) -> str:
+    return f"{fmt(value)} of {fmt(of)} ({pct(value, of)})"
+
+
 class RollupBucket(TypedDict):
     key: str  # a badge key, resolved to its chip label/tone at render time
     count: int

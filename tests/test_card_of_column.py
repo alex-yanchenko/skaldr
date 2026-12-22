@@ -67,8 +67,8 @@ def test_html_shows_the_column_share_and_leaves_a_card_without_of_column_on_the_
         )
     )
 
-    assert '<div class="n">7<span class="pct">41.2%</span></div>' in html
-    assert '<div class="n">7<span class="pct">13.7%</span></div>' in html
+    assert '<div class="n">7<span class="pct">of 17 · 41.2%</span></div>' in html
+    assert '<div class="n">7<span class="pct">of 51 · 13.7%</span></div>' in html
 
 
 @pytest.mark.parametrize("target", EXPORT_TARGETS)
@@ -81,7 +81,7 @@ def test_every_export_shows_the_column_share(target: ExportTarget) -> None:
 
     page = "".join(render_export(report, target).pages.values())
 
-    assert "7 (41.2%)" in page
+    assert "7 of 17 (41.2%)" in page
 
 
 def test_of_column_without_of_matrix_is_refused() -> None:

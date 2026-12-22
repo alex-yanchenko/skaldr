@@ -334,7 +334,7 @@ or to keep a small block from stretching across the whole page.
 | `grid` | Side-by-side layout (6 columns) | `cells: [{span: 1-6, blocks[]}]` |
 | `walkthrough` | Numbered steps, each with a detail column (see below) | `steps: [{label, sub?, tone?, detail: [blocks]}]`, `step_span?`; a step's `detail` may include a `grid` for a two-column step (Action \| Script) |
 
-Cards: pass `of` to render a derived percentage (`8,500 · 85.0%`). A `value` may be a short
+Cards: pass `of` to render a derived percentage. The card shows what the percentage is taken of beside it (`8,500 of 10,000 · 85.0%`; exports write `8,500 of 10,000 (85.0%)`), and a derived card below does the same with its denominator (`7 of 17 · 41.2%`). A `value` may be a short
 string (e.g. `HEALTHY`) instead of a number. `delta` adds a trend chip beside the value,
 `{label, direction?: up|down|flat, tone?}`, where you choose the `tone` (up isn't always
 good: for cost or errors, down is, so skaldr won't infer it) and `direction` sets the glyph.

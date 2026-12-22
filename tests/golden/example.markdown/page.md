@@ -39,7 +39,7 @@ Ops can read the impact of each category; the floor team can read the fix.
 
 | Matched cleanly | Floor: fixable | Vendor: escalate | 🟣 Count status | ⚪ Total units |
 | --- | --- | --- | --- | --- |
-| 8,500 (85.0%) 🟢 **▲ +3%** | 1,100 (11.0%) 🟡 **Floor**<br>Miscounts + mislabeled bins we can correct. | 400 (4.0%) 🟢 **▼ −90** 🔴 **Vendor** | HEALTHY | 10,000 |
+| 8,500 of 10,000 (85.0%) 🟢 **▲ +3%** | 1,100 of 10,000 (11.0%) 🟡 **Floor**<br>Miscounts + mislabeled bins we can correct. | 400 of 10,000 (4.0%) 🟢 **▼ −90** 🔴 **Vendor** | HEALTHY | 10,000 |
 
 The count reconciles exactly: every unit lands in one bucket and the counts sum to the expected total. Reconciliation is a **hard gate**: a page that does not balance *will not build*. The old ~~bin \> 12~~ scan rule is under review; see the [method](https://example.com/runbook).
 
@@ -276,7 +276,7 @@ Video: [Dock walkthrough, 4 minutes](https://example.com/videos/dock-walkthrough
 >
 > | 🟢 Matched cleanly | 🟡 Needs work |
 > | --- | --- |
-> | 8,500 (85.0%) | 1,500 (15.0%) |
+> | 8,500 of 10,000 (85.0%) | 1,500 of 10,000 (15.0%) |
 
 </td>
 <td>
@@ -378,7 +378,7 @@ pie
 
 | 🟡 **Floor** | 🔵 **System** | 🔴 **Vendor** |
 | --- | --- | --- |
-| 7 (43.8%) | 2 (12.5%) | 2 (12.5%)<br>Awaiting the vendor's corrected ASN. |
+| 7 of 16 (43.8%) | 2 of 16 (12.5%) | 2 of 16 (12.5%)<br>Awaiting the vendor's corrected ASN. |
 
 |  | Scanned | Reconciled | Re-labeled | Signed off |
 | --- | --- | --- | --- | --- |

@@ -769,7 +769,7 @@ def test_a_second_list_in_one_list_item_is_rejected() -> None:
 
 def test_a_card_label_has_no_trailing_colon_before_the_colon_the_writer_adds() -> None:
     assert slack_of(CARDS_LABELLED_WITH_A_TRAILING_COLON, badges=OPEN_ROWS_BADGE) == (
-        "::: {.layout}\n::: {.column}\n🟡 **Open rows**: 1 (100.0%)\n:::\n"
+        "::: {.layout}\n::: {.column}\n🟡 **Open rows**: 1 of 1 (100.0%)\n:::\n"
         "::: {.column}\n**Plain**: 3\n:::\n:::\n\n"
         "|  | c |\n| --- | --- |\n| **r** | 🟡 Open rows: |\n"
     )

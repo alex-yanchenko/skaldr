@@ -238,6 +238,7 @@ def html_environment() -> Environment:
     globals_ = cast("dict[str, Any]", env.globals)
     globals_.update(
         pct=compute.pct,
+        share_of=compute.share_of,
         link_card=compute.link_card,
         favicon_href=compute.favicon_href,
         col_sum=compute.col_sum,

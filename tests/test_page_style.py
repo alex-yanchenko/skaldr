@@ -371,3 +371,10 @@ def test_only_a_cell_marked_blank_is_hatched() -> None:
     hatched = [selector for selector in selectors_declaring("background") if ".blank" in selector]
 
     assert hatched == ["& td.c.blank > span"]
+
+
+def test_a_card_share_wraps_to_the_next_line_whole_instead_of_breaking_after_of() -> None:
+    assert (declared_value("& .pct", "display"), declared_value("& .pct", "white-space")) == (
+        "inline-block",
+        "nowrap",
+    )

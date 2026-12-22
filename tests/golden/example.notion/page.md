@@ -43,20 +43,20 @@ Ops can read the impact of each category; the floor team can read the fix. {colo
 	<column ratio="34">
 		<callout icon="📝" color="gray_bg">
 			**Matched cleanly**
-			8,500 (85.0%) <span color="green">**▲ +3%**</span>
+			8,500 of 10,000 (85.0%) <span color="green">**▲ +3%**</span>
 		</callout>
 	</column>
 	<column ratio="33">
 		<callout icon="📝" color="gray_bg">
 			**Floor: fixable**
-			1,100 (11.0%) <span color="yellow">**Floor**</span>
+			1,100 of 10,000 (11.0%) <span color="yellow">**Floor**</span>
 			Miscounts + mislabeled bins we can correct. {color="gray"}
 		</callout>
 	</column>
 	<column ratio="33">
 		<callout icon="📝" color="gray_bg">
 			**Vendor: escalate**
-			400 (4.0%) <span color="green">**▼ −90**</span> <span color="red">**Vendor**</span>
+			400 of 10,000 (4.0%) <span color="green">**▼ −90**</span> <span color="red">**Vendor**</span>
 		</callout>
 	</column>
 </columns>
@@ -322,11 +322,11 @@ function pickWinner(a, b) {
 		<callout icon="📌" color="purple_bg">
 			<callout icon="✅" color="green_bg">
 				**Matched cleanly**
-				8,500 (85.0%)
+				8,500 of 10,000 (85.0%)
 			</callout>
 			<callout icon="⚠️" color="yellow_bg">
 				**Needs work**
-				1,500 (15.0%)
+				1,500 of 10,000 (15.0%)
 			</callout>
 		</callout>
 	</column>
@@ -515,19 +515,19 @@ pie
 	<column ratio="34">
 		<callout icon="📝" color="gray_bg">
 			<span color="yellow">**Floor**</span>
-			7 (43.8%)
+			7 of 16 (43.8%)
 		</callout>
 	</column>
 	<column ratio="33">
 		<callout icon="📝" color="gray_bg">
 			<span color="blue">**System**</span>
-			2 (12.5%)
+			2 of 16 (12.5%)
 		</callout>
 	</column>
 	<column ratio="33">
 		<callout icon="📝" color="gray_bg">
 			<span color="red">**Vendor**</span>
-			2 (12.5%)
+			2 of 16 (12.5%)
 			Awaiting the vendor's corrected ASN. {color="gray"}
 		</callout>
 	</column>

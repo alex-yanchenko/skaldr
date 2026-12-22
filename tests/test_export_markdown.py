@@ -315,7 +315,7 @@ def test_a_walkthrough_step_label_is_plain_text_and_its_sub_is_rich_text() -> No
 
 def test_a_card_label_has_no_trailing_colon() -> None:
     assert markdown_of(CARDS_LABELLED_WITH_A_TRAILING_COLON, badges=OPEN_ROWS_BADGE) == (
-        "| 🟡 **Open rows** | Plain |\n| --- | --- |\n| 1 (100.0%) | 3 |\n\n"
+        "| 🟡 **Open rows** | Plain |\n| --- | --- |\n| 1 of 1 (100.0%) | 3 |\n\n"
         "|  | c |\n| --- | --- |\n| **r** | 🟡 Open rows: |\n"
     )
 
@@ -2340,7 +2340,7 @@ def test_every_badge_and_state_block_becomes_github_markdown() -> None:
         "- **Lead**: **Ana**\n\n"
         "<dl>\n<dt>Drift</dt>\n<dd>\n\nfirst\n\nsecond\n\n</dd>\n<dt>Gap</dt>\n<dd></dd>\n</dl>\n\n"
         "| Clean | Lag |\n| --- | --- |\n"
-        "| 9 (90.0%) 🟢 **▲ +1** 🔵 **api**<br>since Monday | 3 days → flat |\n\n"
+        "| 9 of 10 (90.0%) 🟢 **▲ +1** 🔵 **api**<br>since Monday | 3 days → flat |\n\n"
         "**Affects**: 🔵 **api** 🟢 **ops**\n\n"
         "- **Owners**: 🟣 **web**\n\n"
         "* ✅ Ship\n* ⏸️ Vendor\n\n"
@@ -2391,7 +2391,7 @@ def test_cards_are_a_pipe_table_with_a_column_per_card_and_its_note_under_the_va
 
     assert markdown_of([cards]) == (
         "| 🟢 Clean | Lag |  | Quiet |\n| --- | --- | --- | --- |\n"
-        "| 9 (90.0%)<br>since Monday | 3 \\| 4 days | unlabelled |  |\n"
+        "| 9 of 10 (90.0%)<br>since Monday | 3 \\| 4 days | unlabelled |  |\n"
     )
 
 
@@ -2408,7 +2408,7 @@ def test_a_derived_card_is_a_column_led_by_its_badge_chip() -> None:
     ]
 
     assert markdown_of(blocks, badges=API_BADGES) == (
-        f"{API_LEGEND}| 🔵 **api** |\n| --- |\n| 1 (50.0%)<br>live |\n\n"
+        f"{API_LEGEND}| 🔵 **api** |\n| --- |\n| 1 of 2 (50.0%)<br>live |\n\n"
         "|  | c |\n| --- | --- |\n| **r1** | 🔵 api |\n| **r2** |  |\n"
     )
 

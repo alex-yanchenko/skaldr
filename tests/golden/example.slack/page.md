@@ -17,15 +17,15 @@ Ops can read the impact of each category; the floor team can read the fix.
 
 ::: {.layout}
 ::: {.column}
-**Matched cleanly**: 8,500 (85.0%) 🟢 **▲ +3%**
+**Matched cleanly**: 8,500 of 10,000 (85.0%) 🟢 **▲ +3%**
 :::
 ::: {.column}
-**Floor: fixable**: 1,100 (11.0%) 🟡 **Floor**
+**Floor: fixable**: 1,100 of 10,000 (11.0%) 🟡 **Floor**
 
 Miscounts + mislabeled bins we can correct.
 :::
 ::: {.column}
-**Vendor: escalate**: 400 (4.0%) 🟢 **▼ −90** 🔴 **Vendor**
+**Vendor: escalate**: 400 of 10,000 (4.0%) 🟢 **▼ −90** 🔴 **Vendor**
 :::
 :::
 
@@ -217,8 +217,8 @@ The cards on the left summarise; the panels below break down count progress and 
 
 ::: {.layout}
 ::: {.column}
-* 🟢 **Matched cleanly**: 8,500 (85.0%)
-* 🟡 **Needs work**: 1,500 (15.0%)
+* 🟢 **Matched cleanly**: 8,500 of 10,000 (85.0%)
+* 🟡 **Needs work**: 1,500 of 10,000 (15.0%)
 :::
 ::: {.column}
 * 🟡 **Zone C**: █████████░ 88.0%
@@ -290,13 +290,13 @@ One pass over the scan-stage audit log for cycle `Q3-2026`, grouped by the reaso
 
 ::: {.layout}
 ::: {.column}
-🟡 **Floor**: 7 (43.8%)
+🟡 **Floor**: 7 of 16 (43.8%)
 :::
 ::: {.column}
-🔵 **System**: 2 (12.5%)
+🔵 **System**: 2 of 16 (12.5%)
 :::
 ::: {.column}
-🔴 **Vendor**: 2 (12.5%)
+🔴 **Vendor**: 2 of 16 (12.5%)
 
 Awaiting the vendor's corrected ASN.
 :::
