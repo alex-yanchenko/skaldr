@@ -954,7 +954,7 @@ def test_a_card_label_has_no_trailing_colon_for_notion() -> None:
         '\t<column ratio="50">\n'
         '\t\t<callout icon="📝" color="gray_bg">\n'
         '\t\t\t<span color="yellow">**Open rows**</span>\n'
-        "\t\t\t1 (100.0%)\n"
+        "\t\t\t1 of 1 (100.0%)\n"
         "\t\t</callout>\n"
         "\t</column>\n"
         '\t<column ratio="50">\n'
@@ -1062,7 +1062,7 @@ def test_every_badge_and_state_block_becomes_notion_markdown() -> None:
         '\t<column ratio="50">\n'
         '\t\t<callout icon="📝" color="gray_bg">\n'
         "\t\t\t**Clean**\n"
-        '\t\t\t9 (90.0%) <span color="green">**▲ +1**</span> <span color="blue">**api**</span>\n'
+        '\t\t\t9 of 10 (90.0%) <span color="green">**▲ +1**</span> <span color="blue">**api**</span>\n'
         '\t\t\tsince Monday {color="gray"}\n'
         "\t\t</callout>\n"
         "\t</column>\n"

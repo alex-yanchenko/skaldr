@@ -131,7 +131,7 @@ def lower_cards(block: models.Cards, lowering: Lowering) -> list[Node]:
 
 def _derived_card(card: models.Card, badge: models.Badge, lowering: Lowering) -> Card:
     count, total = compute.derived_card_tally(card, lowering.matrix_tallies, lowering.table_tallies)
-    share = plain(f"{compute.fmt(count)} ({compute.pct(count, total)})")
+    share = plain(compute.count_out_of(count, total))
     return Card(label_text(card.label or badge.label), share, note=card.note or "", badge=badge.tone)
 
 
@@ -143,9 +143,10 @@ def _delta(delta: models.CardDelta) -> ExportRich:
 def _card(card: models.Card, lowering: Lowering) -> Card:
     if card.derived:
         return _derived_card(card, lowering.report.badges[card.counted_badge], lowering)
-    parts: list[ExportRich] = [plain(compute.fmt(card.value))]
     if card.of and isinstance(card.value, int | float):
-        parts.append(plain(f"({compute.pct(card.value, card.of)})"))
+        parts: list[ExportRich] = [plain(compute.count_out_of(card.value, card.of))]
+    else:
+        parts = [plain(compute.fmt(card.value))]
     if card.delta:
         parts.append(_delta(card.delta))
     parts.append(lowering.chips(card.badges))

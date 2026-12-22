@@ -34,7 +34,7 @@ from tests.factories.export_factory import (
 def test_a_card_label_is_trimmed_once_in_the_lowering_whether_derived_or_authored() -> None:
     assert lowered(CARDS_LABELLED_WITH_A_TRAILING_COLON, badges=OPEN_ROWS_BADGE)[0] == Cards(
         (
-            Card("Open rows", (Plain("1 (100.0%)"),), badge="amber"),
+            Card("Open rows", (Plain("1 of 1 (100.0%)"),), badge="amber"),
             Card("Plain", (Plain("3"),)),
         )
     )
@@ -60,9 +60,7 @@ def test_a_card_shows_its_share_delta_badges_and_note() -> None:
                     (
                         TonedLabel("success", bold("Clean")),
                         Plain(": "),
-                        Plain("9"),
-                        Plain(" "),
-                        Plain("(90.0%)"),
+                        Plain("9 of 10 (90.0%)"),
                         Plain(" "),
                         Plain("▲ +1"),
                         Plain(" "),
@@ -154,7 +152,7 @@ def test_a_derived_card_counts_its_badge_in_a_matrix_and_leaves_its_colour_to_th
             "bullet",
             (
                 ListEntry(
-                    (Chip("api", "blue"), Plain(": 1 (50.0%)")),
+                    (Chip("api", "blue"), Plain(": 1 of 2 (50.0%)")),
                     children=(Paragraph((Plain("live"),), "muted"),),
                 ),
             ),
@@ -186,7 +184,7 @@ def test_a_derived_card_sums_its_tables_and_leaves_its_colour_to_its_badge() -> 
     ]
 
     assert lowered_as_written_today(blocks, badges=API_BADGES) == (
-        ListNode("bullet", (ListEntry((Chip("API rows", "blue"), Plain(": 1 (50.0%)"))),)),
+        ListNode("bullet", (ListEntry((Chip("API rows", "blue"), Plain(": 1 of 2 (50.0%)"))),)),
         API_LEGEND,
         TableNode(
             cell_texts_of("A"),
@@ -272,9 +270,7 @@ def test_cards_lower_to_a_card_per_item_with_a_derived_card_led_by_its_badge_col
             Card(
                 "Clean",
                 (
-                    Plain("9"),
-                    Plain(" "),
-                    Plain("(90.0%)"),
+                    Plain("9 of 10 (90.0%)"),
                     Plain(" "),
                     Plain("▲ +1"),
                     Plain(" "),
@@ -284,7 +280,7 @@ def test_cards_lower_to_a_card_per_item_with_a_derived_card_led_by_its_badge_col
                 tone="success",
             ),
             Card("Cost", (Plain("5"), Plain(" "), Chip("api", "blue"))),
-            Card("api", (Plain("1 (50.0%)"),), note="live", badge="blue"),
+            Card("api", (Plain("1 of 2 (50.0%)"),), note="live", badge="blue"),
         )
     )
 

@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="skaldr-render" content="{&#34;embed&#34;:false,&#34;live&#34;:null,&#34;source&#34;:false,&#34;version&#34;:&#34;4.4.0&#34;}">
+<meta name="skaldr-render" content="{&#34;embed&#34;:false,&#34;live&#34;:null,&#34;source&#34;:false,&#34;version&#34;:&#34;4.5.0&#34;}">
 <!-- Hardening: default-src 'none' blocks every external load and scripted network request
      (fetch/XHR/beacon/img/websocket); the script hashes admit only skaldr's own inline scripts,
      so an injected inline script won't run. (Top-level navigation isn't constrainable by CSP.) The
@@ -218,7 +218,7 @@ body{background-image:var(--page-wash); background-repeat:no-repeat}
 		& .n{font-size:26px; font-weight:650; font-variant-numeric:tabular-nums; margin-top:var(--s2); letter-spacing:-0.01em;
 			color:color-mix(in srgb, var(--t,var(--ink)) 70%, var(--ink));
 			&.neg{color:var(--danger-fg)} &.str{font-size:20px; font-weight:600}
-			& .pct{font-size:13px; font-weight:500; color:var(--muted); margin-inline-start:6px}
+			& .pct{font-size:13px; font-weight:500; color:var(--muted); display:inline-block}
 			/* delta trend chip beside the value; author-chosen tone (up isn't always good). */
 			& .delta{font-size:12.5px; font-weight:700; padding:2px 8px; border-radius:var(--r-pill);
 				margin-inline-start:8px; vertical-align:middle; white-space:nowrap; letter-spacing:0;
@@ -1350,7 +1350,7 @@ body{background-image:var(--page-wash); background-repeat:no-repeat}
 
 <dl class="kv"><dt>Count date</dt><dd>2026-07-09 14:22 UTC</dd><dt>Units expected</dt><dd>10,000</dd><dt>Method</dt><dd><code>full cycle count</code></dd><dt>Mode</dt><dd>strict</dd></dl>
 
-<div class="cards"><div class="card success"><div class="l">Matched cleanly</div><div class="n">8,500<span class="pct">85.0%</span><span class="delta success">▲ +3%</span></div></div><div class="card warning"><div class="l">Floor: fixable</div><div class="n">1,100<span class="pct">11.0%</span></div><div class="note">Miscounts + mislabeled bins we can correct.</div><span class="chips"><span class="chip amber">Floor</span></span></div><div class="card danger"><div class="l">Vendor: escalate</div><div class="n">400<span class="pct">4.0%</span><span class="delta success">▼ −90</span></div><span class="chips"><span class="chip red">Vendor</span></span></div><div class="card accent"><div class="l">Count status</div><div class="n str">HEALTHY</div></div><div class="card neutral"><div class="l">Total units</div><div class="n">10,000</div></div></div>
+<div class="cards"><div class="card success"><div class="l">Matched cleanly</div><div class="n">8,500 <span class="pct">of 10,000 · 85.0%</span><span class="delta success">▲ +3%</span></div></div><div class="card warning"><div class="l">Floor: fixable</div><div class="n">1,100 <span class="pct">of 10,000 · 11.0%</span></div><div class="note">Miscounts + mislabeled bins we can correct.</div><span class="chips"><span class="chip amber">Floor</span></span></div><div class="card danger"><div class="l">Vendor: escalate</div><div class="n">400 <span class="pct">of 10,000 · 4.0%</span><span class="delta success">▼ −90</span></div><span class="chips"><span class="chip red">Vendor</span></span></div><div class="card accent"><div class="l">Count status</div><div class="n str">HEALTHY</div></div><div class="card neutral"><div class="l">Total units</div><div class="n">10,000</div></div></div>
 
 <div class="range">
 <div class="rbar"><div class="rseg success" style="flex:85"><span class="rlab">Matched cleanly</span><span class="rsub">8,500 units</span></div><div class="rseg warning" style="flex:11"><span class="rlab">Floor-fixable</span><span class="rsub">1,100</span></div><div class="rseg danger" style="flex:4"><span class="rlab">Vendor</span><span class="rsub">400</span></div></div>
@@ -1523,7 +1523,7 @@ body{background-image:var(--page-wash); background-repeat:no-repeat}
 
 <h2 id="at-a-glance">At a glance</h2>
 
-<div class="grid"><div class="cell span-2 panel accent"><div class="cards"><div class="card success"><div class="l">Matched cleanly</div><div class="n">8,500<span class="pct">85.0%</span></div></div><div class="card warning"><div class="l">Needs work</div><div class="n">1,500<span class="pct">15.0%</span></div></div></div>
+<div class="grid"><div class="cell span-2 panel accent"><div class="cards"><div class="card success"><div class="l">Matched cleanly</div><div class="n">8,500 <span class="pct">of 10,000 · 85.0%</span></div></div><div class="card warning"><div class="l">Needs work</div><div class="n">1,500 <span class="pct">of 10,000 · 15.0%</span></div></div></div>
 </div><div class="cell span-4"><div class="callout info"><div class="title">Reading this section</div><div>The cards on the left summarise; the panels below break down count progress and checks side by side.</div></div>
 <div class="grid"><div class="cell span-3"><div class="meter"><span class="m-label">Zone C</span><div class="track"><div class="fill warning" style="width:88.0%"></div></div><span class="m-val">88.0%</span></div>
 </div><div class="cell span-3"><ul class="status-list"><li class="done"><span class="glyph">✓</span><span>Reconciliation gate passes.</span></li><li class="blocked"><span class="glyph">⏸</span><span>Awaiting <code>OPS-1234</code>.</span></li></ul>
@@ -1565,9 +1565,9 @@ body{background-image:var(--page-wash); background-repeat:no-repeat}
 
 <h2 id="readiness-by-zone">Readiness by zone</h2>
 
-<div class="cards"><div class="card amber"><span class="chip amber cbadge">Floor</span><div class="n">7<span class="pct">43.8%</span></div></div>
-<div class="card blue"><span class="chip blue cbadge">System</span><div class="n">2<span class="pct">12.5%</span></div></div>
-<div class="card red"><span class="chip red cbadge">Vendor</span><div class="n">2<span class="pct">12.5%</span></div><div class="note">Awaiting the vendor&#39;s corrected ASN.</div></div>
+<div class="cards"><div class="card amber"><span class="chip amber cbadge">Floor</span><div class="n">7 <span class="pct">of 16 · 43.8%</span></div></div>
+<div class="card blue"><span class="chip blue cbadge">System</span><div class="n">2 <span class="pct">of 16 · 12.5%</span></div></div>
+<div class="card red"><span class="chip red cbadge">Vendor</span><div class="n">2 <span class="pct">of 16 · 12.5%</span></div><div class="note">Awaiting the vendor&#39;s corrected ASN.</div></div>
 </div>
 
 <div class="mx-wrap"><table class="mx">

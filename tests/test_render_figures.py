@@ -439,6 +439,14 @@ def test_card_string_value_and_tone_render() -> None:
     assert '<div class="n str">HEALTHY</div>' in html
 
 
+def test_an_authored_card_with_of_shows_what_its_percentage_is_taken_of() -> None:
+    block = {"type": "cards", "items": [{"label": "Clean", "value": 8500, "of": 10000}]}
+
+    html = render_html(parse_report(make_report(blocks=[block])))
+
+    assert '<div class="n">8,500 <span class="pct">of 10,000 · 85.0%</span></div>' in html
+
+
 def _matrix_with_cards(card_items: list[dict[str, object]]) -> Report:
     """A page with derived summary cards above a matrix they count (the matrix has 3 HAVE, 1 GAP cells
     across a 2x2 grid → 4 total)."""
@@ -474,7 +482,7 @@ def test_derived_card_counts_a_matrix_state_with_chip_on_top() -> None:
     # border + chip both take the badge's palette colour; value 3 of 4 = 75.0%, label from the badge
     assert (
         '<div class="card green"><span class="chip green cbadge">Have</span>'
-        '<div class="n">3<span class="pct">75.0%</span></div></div>'
+        '<div class="n">3 <span class="pct">of 4 · 75.0%</span></div></div>'
     ) in html
 
 
@@ -484,7 +492,7 @@ def test_derived_card_counts_zero_when_the_state_is_absent_from_the_matrix() -> 
     # PENDING is declared but appears in no cell → count 0 of 4 = 0.0%
     assert (
         '<div class="card blue"><span class="chip blue cbadge">Pending</span>'
-        '<div class="n">0<span class="pct">0.0%</span></div></div>'
+        '<div class="n">0 <span class="pct">of 4 · 0.0%</span></div></div>'
     ) in html
 
 
@@ -496,7 +504,7 @@ def test_derived_card_label_override_and_note_render() -> None:
     # GAP appears once (1 of 4 = 25.0%); the label overrides the badge label; the note renders
     assert (
         '<div class="card red"><span class="chip red cbadge">Blocked</span>'
-        '<div class="n">1<span class="pct">25.0%</span></div><div class="note">escalate</div></div>'
+        '<div class="n">1 <span class="pct">of 4 · 25.0%</span></div><div class="note">escalate</div></div>'
     ) in html
 
 
@@ -541,8 +549,8 @@ def test_derived_card_resolves_a_matrix_nested_in_a_section() -> None:
 
     # counts only the id'd "cov" matrix (1 HAVE of 4), NOT the id-less decoy's 2 HAVE
     assert (
-        '<span class="chip green cbadge">Have</span><div class="n">1<span class="pct">25.0%</span></div>'
-        in html
+        '<span class="chip green cbadge">Have</span>'
+        '<div class="n">1 <span class="pct">of 4 · 25.0%</span></div>' in html
     )
 
 
@@ -587,7 +595,7 @@ def test_of_tables_card_sums_a_badge_across_the_named_tables() -> None:
     # 3 HAVE rows (2 in tier1 + 1 in tier2) over 5 rows total = 60.0%; chip/label/border from the badge
     assert (
         '<div class="card green"><span class="chip green cbadge">Have</span>'
-        '<div class="n">3<span class="pct">60.0%</span></div></div>'
+        '<div class="n">3 <span class="pct">of 5 · 60.0%</span></div></div>'
     ) in html
 
 
@@ -597,7 +605,7 @@ def test_of_tables_card_counting_one_table_matches_that_tables_rollup() -> None:
 
     assert (
         '<div class="card red"><span class="chip red cbadge">Gap</span>'
-        '<div class="n">1<span class="pct">33.3%</span></div></div>'
+        '<div class="n">1 <span class="pct">of 3 · 33.3%</span></div></div>'
     ) in html
 
 
@@ -636,7 +644,7 @@ def test_of_tables_card_counts_zero_when_the_badge_is_absent_everywhere() -> Non
 
     assert (
         '<div class="card blue"><span class="chip blue cbadge">Pending</span>'
-        '<div class="n">0<span class="pct">0.0%</span></div></div>'
+        '<div class="n">0 <span class="pct">of 2 · 0.0%</span></div></div>'
     ) in html
 
 
@@ -678,7 +686,7 @@ def test_of_tables_resolves_nested_tables_counts_blanks_in_the_denominator_and_i
     # the two decoys would push the count higher if wrongly tallied
     assert (
         '<div class="card green"><span class="chip green cbadge">Have</span>'
-        '<div class="n">3<span class="pct">60.0%</span></div></div>'
+        '<div class="n">3 <span class="pct">of 5 · 60.0%</span></div></div>'
     ) in html
 
 
@@ -761,6 +769,22 @@ def test_pct_clamps_tiny_nonzero_to_marker() -> None:
 
     assert pct(3, 10000) == "<0.1%"
     assert pct(0, 10000) == "0.0%"
+
+
+@pytest.mark.parametrize(
+    ("value", "of", "share", "count"),
+    [
+        pytest.param(8500, 10000.0, "of 10,000 · 85.0%", "8,500 of 10,000 (85.0%)", id="whole-float-of"),
+        pytest.param(1, 2.5, "of 2.5 · 40.0%", "1 of 2.5 (40.0%)", id="fractional-of"),
+        pytest.param(3, 10000, "of 10,000 · <0.1%", "3 of 10,000 (<0.1%)", id="tiny-share"),
+    ],
+)
+def test_a_share_names_its_denominator_written_like_any_other_number(
+    value: float, of: float, share: str, count: str
+) -> None:
+    from skaldr.compute import count_out_of, share_of
+
+    assert (share_of(value, of), count_out_of(value, of)) == (share, count)
 
 
 def test_fmt_rounds_float_noise() -> None:
