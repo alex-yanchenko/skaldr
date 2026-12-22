@@ -549,8 +549,8 @@ def test_derived_card_resolves_a_matrix_nested_in_a_section() -> None:
 
     # counts only the id'd "cov" matrix (1 HAVE of 4), NOT the id-less decoy's 2 HAVE
     assert (
-        '<span class="chip green cbadge">Have</span><div class="n">1<span class="pct">of 4 · 25.0%</span></div>'
-        in html
+        '<span class="chip green cbadge">Have</span>'
+        '<div class="n">1<span class="pct">of 4 · 25.0%</span></div>' in html
     )
 
 
