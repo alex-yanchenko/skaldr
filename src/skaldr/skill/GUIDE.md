@@ -359,7 +359,7 @@ drift. Two sources, each keyed by a `badge` (which also supplies the card's chip
 ```yaml
 - type: cards            # a summary that can't go stale
   items:
-    - { badge: HAVE, of_matrix: readiness }               # from one matrix, e.g. 15 · 42%
+    - { badge: HAVE, of_matrix: readiness }               # from one matrix, e.g. 15 of 36 · 41.7%
     - { badge: GAP,  of_tables: [tier1, tier2, tier3] }   # summed across three tables' rollup columns
 - type: matrix
   id: readiness

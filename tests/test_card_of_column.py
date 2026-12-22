@@ -67,8 +67,8 @@ def test_html_shows_the_column_share_and_leaves_a_card_without_of_column_on_the_
         )
     )
 
-    assert '<div class="n">7<span class="pct">of 17 · 41.2%</span></div>' in html
-    assert '<div class="n">7<span class="pct">of 51 · 13.7%</span></div>' in html
+    assert '<div class="n">7 <span class="pct">of 17 · 41.2%</span></div>' in html
+    assert '<div class="n">7 <span class="pct">of 51 · 13.7%</span></div>' in html
 
 
 @pytest.mark.parametrize("target", EXPORT_TARGETS)
