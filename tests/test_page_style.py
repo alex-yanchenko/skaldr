@@ -381,3 +381,11 @@ def test_a_card_share_is_set_apart_by_a_space_so_a_wrapped_share_starts_flush() 
     share = [body for selector, body in rules_declaring(stylesheet(), "display") if "& .pct" in selector]
 
     assert [("margin" in body, "nowrap" in body) for body in share] == [(False, False)]
+
+
+def test_the_legend_rows_keep_a_gap_below_the_line_under_its_heading() -> None:
+    assert declared_value(".legend-grid", "padding-block-start") == "var(--s3)"
+
+
+def test_a_section_heading_with_keyboard_focus_draws_the_page_focus_ring_inside_its_box() -> None:
+    assert declared_value("& > summary:focus-visible", "outline") == "2px solid var(--info-fg)"
