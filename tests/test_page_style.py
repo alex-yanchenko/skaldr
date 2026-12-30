@@ -387,5 +387,25 @@ def test_the_legend_rows_keep_a_gap_below_the_line_under_its_heading() -> None:
     assert declared_value(".legend-grid", "padding-block-start") == "var(--s3)"
 
 
-def test_a_section_heading_with_keyboard_focus_draws_the_page_focus_ring_inside_its_box() -> None:
-    assert declared_value("& > summary:focus-visible", "outline") == "2px solid var(--info-fg)"
+def test_a_section_or_toggle_heading_with_keyboard_focus_draws_the_page_focus_ring_inside_its_box() -> None:
+    sections_and_toggles = block_opened_by(stylesheet(), "details.section,details.toggle{")
+
+    assert "& > summary:focus-visible{outline:2px solid var(--info-fg); outline-offset:-2px}" in (
+        sections_and_toggles
+    )
+
+
+def test_a_part_heading_with_keyboard_focus_draws_the_page_focus_ring_just_outside_it() -> None:
+    parts = block_opened_by(stylesheet(), "\tdetails.part{")
+
+    assert "& > summary:focus-visible{outline:2px solid var(--info-fg); outline-offset:2px}" in parts
+
+
+def test_a_toggle_heading_rounds_its_corners_so_its_focus_ring_follows_the_rounded_box() -> None:
+    assert declared_value("details.toggle > summary", "border-radius") == "var(--r-inner)"
+
+
+def test_the_legend_stacks_its_badges_in_one_column_on_a_narrow_screen() -> None:
+    narrow = block_opened_by(stylesheet(), "@media (max-width:640px){")
+
+    assert ".legend-grid{grid-template-columns:1fr}" in narrow

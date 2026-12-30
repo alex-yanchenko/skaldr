@@ -850,6 +850,7 @@ body{background-image:var(--page-wash); background-repeat:no-repeat}
 		padding-block-end:var(--s2); margin-block:0 var(--s4); border-block-end:2px solid var(--line)}
 	details.part{
 		& > summary{cursor:pointer; list-style:none; display:flex; align-items:center; gap:var(--s3)}
+		& > summary:focus-visible{outline:2px solid var(--info-fg); outline-offset:2px}
 		& > summary::-webkit-details-marker{display:none}
 		& > summary::before{content:""; flex:none; inline-size:9px; block-size:9px; margin-block-end:var(--s2);
 			border-inline-end:2px solid var(--muted); border-block-end:2px solid var(--muted); transform:rotate(-45deg)}
@@ -867,7 +868,9 @@ body{background-image:var(--page-wash); background-repeat:no-repeat}
 		& > summary{border-radius:var(--r-inner);
 			background:linear-gradient(90deg, color-mix(in srgb, var(--accent-fg) 7%, var(--surface)), var(--surface))}
 		&[open] > summary{border-end-start-radius:0; border-end-end-radius:0; border-block-end:1px solid var(--line)}}
+	details.toggle > summary{border-radius:var(--r-inner)}
 	.legend-grid{display:grid; grid-template-columns:repeat(2,minmax(280px,1fr)); gap:var(--s2) var(--s8); padding-block-start:var(--s3)}
+	@media (max-width:640px){.legend-grid{grid-template-columns:1fr}}
 	.legend-row{display:flex; align-items:baseline; gap:10px; font-size:13px}
 	.legend-row .meaning{color:var(--muted)}
 
